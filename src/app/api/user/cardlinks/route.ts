@@ -119,8 +119,9 @@ export async function POST(request: NextRequest) {
 
     // 处理手机号
     let phone = null;
+    const type = data.type || 'sms';
 
-    if (data.type != 'sms') {
+    if (type !== 'sms') {
       // 如果不是短信类型，则为邮箱，不做任何验证就好
       phone = data.phone?.trim();
     } else {
@@ -195,7 +196,7 @@ export async function POST(request: NextRequest) {
       templateId: data.templateId,
       expiryDays: data.expiryDays,
       tags,
-      type: data.type || 'sms',
+      type,
     });
     console.log(`卡密链接创建成功: cardKey=${cardLink.cardKey}, url=${cardLink.url}`);
 

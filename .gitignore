@@ -61,7 +61,6 @@ Thumbs.db
 /src/generated/prisma
 
 prisma/data/*
-prisma/migrations/*
 database.db
 
 # PM2 logs

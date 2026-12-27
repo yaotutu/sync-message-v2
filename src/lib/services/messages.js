@@ -1,10 +1,5 @@
-import {
-  createMessage,
-  findUserMessages,
-  countUserMessages,
-  findOldestMessageIds,
-  deleteMessages,
-} from '../db/messages';
+import prisma from '../db';
+import { createMessage, findUserMessages } from '../db/messages';
 
 /**
  * 添加消息
@@ -31,7 +26,7 @@ export async function addMessage(
   rawData = null
 ) {
   try {
-    await createMessage({
+    await storeMessage({
       username,
       smsContent,
       smsReceivedAt,
@@ -41,13 +36,25 @@ export async function addMessage(
       receiverCard,
       sourceApp,
       rawData,
-      createdAt: Date.now(),
     });
     return { success: true };
   } catch (error) {
     console.error('添加消息失败:', error);
     return { success: false, message: '添加消息失败' };
   }
+}
+
+/**
+ * @param {Omit<import('@prisma/client').Prisma.MessageUncheckedCreateInput, 'createdAt' | 'systemReceivedAt'> & { systemReceivedAt?: number | bigint }} data
+ * @param {import('@prisma/client').Prisma.TransactionClient} [client]
+ */
+export function storeMessage({ smsReceivedAt, systemReceivedAt = Date.now(), ...data }, client) {
+  return createMessage({
+    ...data,
+    smsReceivedAt: BigInt(smsReceivedAt),
+    systemReceivedAt: BigInt(systemReceivedAt),
+    createdAt: BigInt(Date.now()),
+  }, client);
 }
 
 /**

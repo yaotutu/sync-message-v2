@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { validateUser } from '@/lib/services/users';
-import prisma from '@/lib/db';
+import { deleteUnusedCardLinksByKeys } from '@/lib/db/cardlinks';
 
 export async function POST(request: NextRequest) {
   try {
@@ -21,24 +21,14 @@ export async function POST(request: NextRequest) {
 
     const { keys } = await request.json();
 
-    if (!keys || !Array.isArray(keys) || keys.length === 0) {
+    if (!Array.isArray(keys) || keys.length === 0 || keys.some((key) => typeof key !== 'string' || !key)) {
       return NextResponse.json(
         { success: false, error: '请选择要删除的卡密链接' },
         { status: 400 },
       );
     }
 
-    let deletedCount = 0;
-    for (const key of keys) {
-      const result = await prisma.cardLink.deleteMany({
-        where: {
-          username,
-          key,
-          firstUsedAt: null,
-        },
-      });
-      deletedCount += result.count;
-    }
+    const { count: deletedCount } = await deleteUnusedCardLinksByKeys(username, keys);
 
     if (deletedCount === 0) {
       return NextResponse.json(

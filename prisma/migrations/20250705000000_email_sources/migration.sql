@@ -1,0 +1,6 @@
+BEGIN;
+
+ALTER TABLE "users" ADD COLUMN "emails" TEXT DEFAULT '[]';
+ALTER TABLE "cardLinks" ADD COLUMN "type" TEXT NOT NULL DEFAULT 'sms';
+
+COMMIT;

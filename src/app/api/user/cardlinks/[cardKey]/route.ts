@@ -4,7 +4,7 @@ import { deleteCardLink } from '@/lib/db/cardlinks';
 
 export async function DELETE(
     request: NextRequest,
-    { params }: { params: { cardKey: string } }
+    { params }: { params: Promise<{ cardKey: string }> }
 ) {
     try {
         console.log('收到删除卡密链接请求');
@@ -31,7 +31,8 @@ export async function DELETE(
         console.log(`用户验证成功: ${username}`);
 
         // 删除卡密链接
-        const success = await deleteCardLink(username, params.cardKey);
+        const { cardKey } = await params;
+        const success = await deleteCardLink(username, cardKey);
         if (!success) {
             return NextResponse.json(
                 { success: false, message: '删除失败，可能是卡密链接不存在或已被使用' },
@@ -47,4 +48,4 @@ export async function DELETE(
             { status: 500 }
         );
     }
-} 
+}

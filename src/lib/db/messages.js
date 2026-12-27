@@ -3,10 +3,11 @@ import prisma from './index';
 /**
  * 添加消息
  * @param {object} data - 消息数据
+ * @param {import('@prisma/client').Prisma.TransactionClient} [client] - 可选的事务客户端
  * @returns {Promise<Message>}
  */
-export async function createMessage(data) {
-  return prisma.message.create({ data });
+export async function createMessage(data, client = prisma) {
+  return client.message.create({ data });
 }
 
 /**

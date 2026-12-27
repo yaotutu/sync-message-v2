@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import MessageStorage from '@/lib/services/messageStorage';
+import { addMessage } from '@/lib/services/messages';
 import { getUserByUsername } from '@/lib/services/users';
 
 /**
@@ -44,8 +44,6 @@ function convertToTimestamp(timeInput: string | number, timeFormat: string): num
 
 /**
  * Webhook API - 接收消息
- *
- * 使用MessageStorage统一存储消息
  *
  * 请求体格式:
  * {
@@ -97,7 +95,7 @@ export async function POST(request: NextRequest) {
     console.log(`用户验证成功: ${body.username}`);
 
     // 验证消息内容
-    if (!body.smsContent) {
+    if (typeof body.smsContent !== 'string' || !body.smsContent) {
       console.log('错误: 缺少消息内容');
       return NextResponse.json(
         { success: false, message: '缺少消息内容 (smsContent)' },
@@ -106,7 +104,7 @@ export async function POST(request: NextRequest) {
     }
 
     // 验证消息来源类型
-    if (!body.sourceType) {
+    if (typeof body.sourceType !== 'string' || !body.sourceType) {
       console.log('错误: 缺少消息来源类型');
       return NextResponse.json(
         { success: false, message: '缺少消息来源类型 (sourceType)' },
@@ -114,7 +112,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (!['SMS', 'EMAIL'].includes(body.sourceType.toUpperCase())) {
+    const sourceType = body.sourceType.toUpperCase();
+    if (!['SMS', 'EMAIL'].includes(sourceType)) {
       console.log(`错误: 不支持的消息来源类型: ${body.sourceType}`);
       return NextResponse.json(
         { success: false, message: '不支持的消息来源类型，只支持 SMS 或 EMAIL' },
@@ -145,35 +144,18 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, message: errorMessage }, { status: 400 });
     }
 
-    console.log(
-      `消息内容: ${body.smsContent ? body.smsContent.substring(0, 50) + '...' : '无内容'}`,
+    const result = await addMessage(
+      body.username,
+      body.smsContent,
+      smsReceivedAt,
+      systemReceivedAt,
+      sourceType,
+      body.senderPhone,
+      body.receiverCard,
+      body.sourceApp,
+      body.rawData,
     );
-    console.log(`消息来源类型: ${body.sourceType.toUpperCase()}`);
-    console.log(`短信接收时间: ${new Date(smsReceivedAt).toISOString()}`);
-    console.log(`系统接收时间: ${new Date(systemReceivedAt).toISOString()}`);
-    console.log(`原始smsReceivedAt: ${body.smsReceivedAt || '未提供'}`);
-    console.log(`时间格式: ${body.timeFormat || '未指定'}`);
-    console.log(`转换后smsReceivedAt: ${new Date(smsReceivedAt).toISOString()}`);
-    console.log(`发件人: ${body.senderPhone || '未提供'}`);
-    console.log(`接收卡: ${body.receiverCard || '未提供'}`);
-    console.log(`来源应用: ${body.sourceApp || '未提供'}`);
-
-    const message = await MessageStorage.storeMessage({
-      username: body.username,
-      smsContent: body.smsContent,
-      smsReceivedAt: BigInt(smsReceivedAt),
-      sourceType: body.sourceType.toUpperCase(),
-      senderPhone: body.senderPhone,
-      webhookKey: body.webhookKey || '',
-    });
-
-    console.log(`消息存储成功，ID: ${message.id}`);
-
-    return NextResponse.json({
-      success: true,
-      message: '消息存储成功',
-      data: message,
-    });
+    return NextResponse.json(result, { status: result.success ? 200 : 500 });
   } catch (error) {
     console.error('处理webhook请求失败:', error);
     return NextResponse.json(

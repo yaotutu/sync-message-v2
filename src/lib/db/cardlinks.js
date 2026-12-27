@@ -309,6 +309,16 @@ export async function deleteCardLink(username, cardKey) {
 }
 
 /**
+ * @param {string} username
+ * @param {string[]} cardKeys
+ */
+export function deleteUnusedCardLinksByKeys(username, cardKeys) {
+  return prisma.cardLink.deleteMany({
+    where: { username, cardKey: { in: cardKeys }, firstUsedAt: null },
+  });
+}
+
+/**
  * 根据卡密链接key获取用户信息
  * @param {string} cardKey
  * @returns {Promise<Object|null>}

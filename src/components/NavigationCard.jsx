@@ -94,7 +94,7 @@ const colorThemes = [
  * @param {string} props.colorTheme - 自定义颜色主题 ('blue', 'green', 'purple', 'orange', 'pink', 'indigo', 'teal', 'yellow')
  * @param {boolean} props.randomColor - 是否使用随机颜色
  * @param {string} props.className - 额外的CSS类名
- * @param {boolean} props.disabled - 是否禁用卡片
+ * @param {boolean} [props.disabled=false] - 是否禁用卡片
  */
 export default function NavigationCard({
     href,
@@ -157,4 +157,4 @@ export default function NavigationCard({
             </p>
         </Link>
     );
-} 
+}

@@ -1,8 +1,11 @@
-* 项目初始化
-  * npm install  // 安装依赖
-  * npx prisma migrate dev // 初始化数据库
-  * 拷贝 .env.example 到 .env 并修改配置
-  * npm run dev // 启动项目
+## 本地初始化
+
+1. 执行 `npm ci` 安装依赖。
+2. 将 `env.example` 复制为 `.env`，填写本地开发配置，并将 `DATABASE_URL` 指向本地 SQLite。
+3. 对新数据库运行 `npm run init-db`，应用迁移并写入种子数据。
+4. 运行 `npm run dev` 启动项目。
+
+如果已有 SQLite 数据库，先复制数据库，再在副本上检查表结构和 `_prisma_migrations`。迁移基线对应接入邮件前的 `main` 数据模型。已有数据库需要按其实际表结构核对迁移历史后再升级。
 
 ## 启动端口说明
 - 默认端口为 3000。
@@ -36,7 +39,7 @@ PM2 会自动加载项目根目录下的 `.env` 文件。确保你的 `.env` 文
 
 ```bash
 # 复制环境变量模板
-cp .env.example .env
+cp env.example .env
 
 # 编辑 .env 文件，配置必要的环境变量
 # 例如：DATABASE_URL, ADMIN_PASSWORD 等

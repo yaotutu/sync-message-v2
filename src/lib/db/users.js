@@ -2,6 +2,16 @@ import prisma, { transaction } from './index.js';
 import { getPermanentExpiryDate } from '../utils/account.js';
 
 /**
+ * @param {string} email
+ */
+export async function findUsersByEmail(email) {
+  return prisma.user.findMany({
+    where: { emails: { contains: JSON.stringify(email) } },
+    select: { username: true },
+  });
+}
+
+/**
  * 创建用户
  * @param {string} username
  * @param {string} password

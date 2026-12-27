@@ -34,7 +34,7 @@ export async function GET(request: NextRequest) {
     const normalizedSourceType = sourceType ? sourceType.toUpperCase() : undefined;
 
     // 获取用户消息
-    const result = await (getUserMessages as any)(
+    const result = await getUserMessages(
       username,
       page,
       pageSize,
