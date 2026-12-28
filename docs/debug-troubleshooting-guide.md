@@ -125,9 +125,11 @@ sqlite3 prisma/database.db "SELECT * FROM table_name;"
 
 #### 5.3 测试脚本
 ```javascript
-// 创建测试脚本验证数据
-const { PrismaClient } = require('@prisma/client');
-const prisma = new PrismaClient();
+// 在项目根目录创建 .mjs 脚本验证数据
+import 'dotenv/config';
+import { createPrismaClient } from './src/lib/db/client.mjs';
+
+const prisma = createPrismaClient();
 
 async function debugData() {
     // 按照排查流程逐步验证

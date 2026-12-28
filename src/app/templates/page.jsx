@@ -297,8 +297,8 @@ export default function TemplatesPage() {
                       </Box>
 
                       {rules.length === 0 ? (
-                        <Typography variant="body2" color="text.secondary" fontStyle="italic">
-                          暂无规则，点击"添加规则"按钮添加
+                        <Typography variant="body2" color="textSecondary" sx={{ fontStyle: 'italic' }}>
+                          暂无规则，点击&quot;添加规则&quot;按钮添加
                         </Typography>
                       ) : (
                         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -374,7 +374,7 @@ export default function TemplatesPage() {
               ) : (
                 <Grid container spacing={2}>
                   {templates.map((template) => (
-                    <Grid item xs={12} sm={6} md={4} key={template.id}>
+                    <Grid size={{ xs: 12, sm: 6, md: 4 }} key={template.id}>
                       <Card>
                         <Box sx={{ p: 2, borderBottom: 1, borderColor: 'divider' }}>
                           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
@@ -399,7 +399,7 @@ export default function TemplatesPage() {
                               </IconButton>
                             </Box>
                           </Box>
-                          <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+                          <Typography variant="body2" color="textSecondary" sx={{ mt: 1 }}>
                             {template.description || '无描述'}
                           </Typography>
                         </Box>
@@ -408,7 +408,7 @@ export default function TemplatesPage() {
                             规则 ({template.rules.length})
                           </Typography>
                           {template.rules.length === 0 ? (
-                            <Typography variant="body2" color="text.secondary" fontStyle="italic">
+                            <Typography variant="body2" color="textSecondary" sx={{ fontStyle: 'italic' }}>
                               暂无规则
                             </Typography>
                           ) : (
@@ -433,7 +433,7 @@ export default function TemplatesPage() {
                                     </Typography>
                                   </Box>
                                   {rule.description && (
-                                    <Typography variant="caption" color="text.secondary" sx={{ ml: 2 }}>
+                                    <Typography variant="caption" color="textSecondary" sx={{ ml: 2 }}>
                                       {rule.description}
                                     </Typography>
                                   )}

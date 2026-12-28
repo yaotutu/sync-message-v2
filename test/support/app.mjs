@@ -1,13 +1,12 @@
 import assert from 'node:assert/strict';
 import { execFile, spawn } from 'node:child_process';
-import { cp, mkdtemp, rm, symlink } from 'node:fs/promises';
+import { cp, mkdtemp, rm } from 'node:fs/promises';
 import { createRequire } from 'node:module';
-import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { PrismaClient } from '@prisma/client';
+import { createPrismaClient } from '../../src/lib/db/client.mjs';
 
 const require = createRequire(import.meta.url);
 const root = fileURLToPath(new URL('../../', import.meta.url));
@@ -41,7 +40,8 @@ export async function createUser(db, username, options = {}) {
 }
 
 export async function startApp(t, { production = false } = {}) {
-  const dir = await mkdtemp(join(tmpdir(), 'sync-message-app-'));
+  // Turbopack resolves shared dependencies within the repository root.
+  const dir = await mkdtemp(join(root, '.sync-message-test-'));
   let db;
   let server;
   let stopped;
@@ -59,15 +59,12 @@ export async function startApp(t, { production = false } = {}) {
 
   const files = [
     'src', 'public', 'package.json', 'next.config.mjs', 'tsconfig.json',
-    'postcss.config.js', 'tailwind.config.js',
+    'postcss.config.js',
   ];
-  await Promise.all([
-    ...files.map((file) => cp(join(root, file), join(dir, file), { recursive: true })),
-    symlink(join(root, 'node_modules'), join(dir, 'node_modules'), 'junction'),
-  ]);
+  await Promise.all(files.map((file) => cp(join(root, file), join(dir, file), { recursive: true })));
   const url = databaseUrl(dir);
   await prismaCommand(url, 'migrate', 'deploy');
-  db = new PrismaClient({ datasourceUrl: url });
+  db = createPrismaClient(url);
   const env = {
     PATH: process.env.PATH,
     SystemRoot: process.env.SystemRoot,

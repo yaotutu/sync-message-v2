@@ -2,8 +2,9 @@
  * 测试消息来源类型筛选功能
  */
 
-const { PrismaClient } = require('@prisma/client');
-const prisma = new PrismaClient();
+require('dotenv/config');
+const { createPrismaClient } = require('../src/lib/db/client.mjs');
+const prisma = createPrismaClient();
 
 async function testSourceTypeFilter() {
     console.log('开始测试消息来源类型筛选功能...');

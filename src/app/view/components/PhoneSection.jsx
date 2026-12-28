@@ -52,7 +52,7 @@ export default function PhoneSection({ phone, copyStatus, onCopy, isMobile }) {
       </Paper>
       <Typography
         variant="caption"
-        color="text.secondary"
+        color="textSecondary"
         sx={{
           mt: 0.5,
           display: 'block',

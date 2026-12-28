@@ -23,7 +23,7 @@ export default function HeaderCard({ appName, firstUsedAt, expiryDays, isExpired
                 {firstUsedAt && (
                     <Typography
                         variant="body2"
-                        color="text.secondary"
+                        color="textSecondary"
                         sx={{ mt: 1, fontSize: { xs: '0.75rem', sm: '0.875rem' } }}
                     >
                         首次使用时间：{formatTimestamp(firstUsedAt)}
@@ -34,7 +34,7 @@ export default function HeaderCard({ appName, firstUsedAt, expiryDays, isExpired
                 {expiryDays && (
                     <Typography
                         variant="body2"
-                        color="info.main"
+                        color="info"
                         sx={{ mt: 1, fontSize: { xs: '0.75rem', sm: '0.875rem' } }}
                     >
                         有效期：{expiryDays} 天
@@ -72,7 +72,7 @@ export default function HeaderCard({ appName, firstUsedAt, expiryDays, isExpired
                 {process.env.NODE_ENV === 'development' && (
                     <Typography
                         variant="caption"
-                        color="text.secondary"
+                        color="textSecondary"
                         sx={{ mt: 1, display: 'block', fontSize: { xs: '0.7rem', sm: '0.75rem' } }}
                     >
                         调试信息 - 过期状态: {isExpired ? '已过期' : '未过期'}

@@ -2,7 +2,6 @@
 
 import { Suspense, useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { CardLink, Template as AppTemplate } from '@prisma/client';
 import { userApi } from '@/lib/utils/api-client';
 import { copyToClipboard } from '@/lib/utils/clipboard';
 import TagManagerDialog from '@/components/TagManagerDialog';
@@ -650,8 +649,8 @@ function CardLinksContent() {
         <Stack spacing={4}>
           {/* 标题栏 */}
           <Paper elevation={3} sx={{ p: 4 }}>
-            <Stack direction="row" justifyContent="space-between" alignItems="center" mb={2}>
-              <Typography variant="h5" fontWeight="bold">
+            <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
+              <Typography variant="h5" sx={{ fontWeight: 'bold' }}>
                 {type === 'sms' ? '手机卡密链接生成' : '邮箱卡密链接生成'}
               </Typography>
               <Button
@@ -694,12 +693,12 @@ function CardLinksContent() {
               {/* 手机号输入 */}
               {type === 'sms' && (
                 <Box>
-                  <Typography variant="subtitle2" mb={1}>
+                  <Typography variant="subtitle2" sx={{ mb: 1 }}>
                     手机号列表
                   </Typography>
                   <Stack spacing={1}>
                     {phones.map((phone, idx) => (
-                      <Stack direction="row" spacing={1} key={idx} alignItems="center">
+                      <Stack direction="row" spacing={1} key={idx} sx={{ alignItems: 'center' }}>
                         <TextField
                           fullWidth
                           value={phone}
@@ -728,7 +727,7 @@ function CardLinksContent() {
                   >
                     添加手机号
                   </Button>
-                  <Typography variant="caption" color="text.secondary" display="block" mt={1}>
+                  <Typography variant="caption" color="textSecondary" sx={{ display: 'block', mt: 1 }}>
                     有效手机号数量: {phones.filter((p) => p.trim() && isValidPhone(p)).length}
                   </Typography>
                 </Box>
@@ -739,7 +738,7 @@ function CardLinksContent() {
 
               {type === 'email' && (
                 <Box>
-                  <Typography variant="subtitle2" mb={1}>
+                  <Typography variant="subtitle2" sx={{ mb: 1 }}>
                     邮箱列表
                   </Typography>
                   <Stack spacing={1}>
@@ -772,7 +771,7 @@ function CardLinksContent() {
               <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2 }}>
                 {/* 循环模式选择 */}
                 <Box>
-                  <Typography variant="subtitle2" mb={1}>
+                  <Typography variant="subtitle2" sx={{ mb: 1 }}>
                     循环模式
                   </Typography>
                   <FormControl fullWidth size="small">
@@ -787,14 +786,14 @@ function CardLinksContent() {
                       <MenuItem value="group">分组循环</MenuItem>
                     </Select>
                   </FormControl>
-                  <Typography variant="caption" color="text.secondary" display="block" mt={1}>
+                  <Typography variant="caption" color="textSecondary" sx={{ display: 'block', mt: 1 }}>
                     顺序循环：ABCABCABC | 分组循环：AAABBBCCC
                   </Typography>
                 </Box>
 
                 {/* 生成组数 */}
                 <Box>
-                  <Typography variant="subtitle2" mb={1}>
+                  <Typography variant="subtitle2" sx={{ mb: 1 }}>
                     生成组数 *
                   </Typography>
                   <TextField
@@ -810,12 +809,12 @@ function CardLinksContent() {
                         setGroupCountInput('1');
                       }
                     }}
-                    inputProps={{ min: 1 }}
+                    slotProps={{ htmlInput: { min: 1 } }}
                     fullWidth
                     size="small"
                     disabled={isLoading}
                   />
-                  <Typography variant="caption" color="text.secondary" display="block" mt={1}>
+                  <Typography variant="caption" color="textSecondary" sx={{ display: 'block', mt: 1 }}>
                     生成组数 × 有效手机号数量 = 实际生成链接数
                   </Typography>
                 </Box>
@@ -829,7 +828,7 @@ function CardLinksContent() {
                   value={expiryDays}
                   onChange={(e) => setExpiryDays(e.target.value)}
                   placeholder="过期天数"
-                  inputProps={{ min: 1 }}
+                  slotProps={{ htmlInput: { min: 1 } }}
                   size="small"
                   disabled={isLoading}
                   label="过期天数"
@@ -869,8 +868,8 @@ function CardLinksContent() {
               </Box>
 
               {userTags.length === 0 && (
-                <Typography variant="caption" color="text.secondary" display="block" mt={1}>
-                  暂无标签，点击"管理标签"添加
+                <Typography variant="caption" color="textSecondary" sx={{ display: 'block', mt: 1 }}>
+                  暂无标签，点击&quot;管理标签&quot;添加
                 </Typography>
               )}
 
@@ -896,17 +895,15 @@ function CardLinksContent() {
 
           {/* 卡密链接列表 */}
           <Paper elevation={3}>
-            <Box p={3} borderBottom={1} borderColor="divider">
+            <Box sx={{ p: 3, borderBottom: 1, borderColor: 'divider' }}>
               {/* 第一行：标题和搜索 */}
               <Stack
                 direction={{ xs: 'column', md: 'row' }}
                 spacing={2}
-                justifyContent="space-between"
-                alignItems="center"
-                mb={2}
+                sx={{ justifyContent: 'space-between', alignItems: 'center', mb: 2 }}
               >
-                <Stack direction="row" alignItems="center" spacing={1}>
-                  <Typography variant="h6" fontWeight="bold">
+                <Stack direction="row" sx={{ alignItems: 'center' }} spacing={1}>
+                  <Typography variant="h6" sx={{ fontWeight: 'bold' }}>
                     已生成的卡密链接
                   </Typography>
                   <Tooltip title="刷新数据">
@@ -919,7 +916,7 @@ function CardLinksContent() {
                 </Stack>
 
                 {/* 搜索框 */}
-                <Box flex={1} maxWidth={300} ml={{ md: 2 }}>
+                <Box sx={{ flex: 1, maxWidth: 300, ml: { md: 2 } }}>
                   <Box component="form" onSubmit={handleSearch} sx={{ display: 'flex' }}>
                     <TextField
                       value={searchQuery}
@@ -947,12 +944,12 @@ function CardLinksContent() {
               </Stack>
 
               {/* 第二行：筛选和功能按钮 */}
-              <Stack direction="row" spacing={1} justifyContent="space-between" alignItems="center">
+              <Stack direction="row" spacing={1} sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
                 {/* 左侧：筛选按钮 */}
-                <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+                <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap' }} useFlexGap>
                   {/* 状态筛选按钮组 */}
-                  <Stack direction="row" spacing={1} alignItems="center">
-                    <Typography variant="caption" color="text.secondary" sx={{ mr: 1 }}>
+                  <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+                    <Typography variant="caption" color="textSecondary" sx={{ mr: 1 }}>
                       状态：
                     </Typography>
                     <Button
@@ -983,8 +980,8 @@ function CardLinksContent() {
 
                   {/* 标签筛选下拉框 */}
                   {userTags.length > 0 && (
-                    <Stack direction="row" spacing={1} alignItems="center">
-                      <Typography variant="caption" color="text.secondary" sx={{ mr: 1 }}>
+                    <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+                      <Typography variant="caption" color="textSecondary" sx={{ mr: 1 }}>
                         标签：
                       </Typography>
                       <FormControl size="small" sx={{ minWidth: 120 }}>
@@ -1010,8 +1007,8 @@ function CardLinksContent() {
 
                   {/* 模板筛选下拉框 */}
                   {templates.length > 0 && (
-                    <Stack direction="row" spacing={1} alignItems="center">
-                      <Typography variant="caption" color="text.secondary" sx={{ mr: 1 }}>
+                    <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+                      <Typography variant="caption" color="textSecondary" sx={{ mr: 1 }}>
                         模板：
                       </Typography>
                       <FormControl size="small" sx={{ minWidth: 150 }}>
@@ -1052,11 +1049,11 @@ function CardLinksContent() {
 
               {/* 搜索结果统计 */}
               {(searchQuery || tagFilter || templateFilter) && (
-                <Box mt={1} p={1} bgcolor="action.hover" borderRadius={1}>
-                  <Typography variant="caption" color="text.secondary">
+                <Box sx={{ mt: 1, p: 1, bgcolor: 'action.hover', borderRadius: 1 }}>
+                  <Typography variant="caption" color="textSecondary">
                     {searchQuery && (
                       <span>
-                        🔍 搜索关键词：<strong>"{searchQuery}"</strong>
+                        🔍 搜索关键词：<strong>&quot;{searchQuery}&quot;</strong>
                       </span>
                     )}
                     {searchQuery && (tagFilter || templateFilter) && <span> | </span>}
@@ -1089,33 +1086,29 @@ function CardLinksContent() {
               filteredCardLinks.map((cardLink) => (
                 <Box
                   key={cardLink.cardKey}
-                  p={2}
-                  display="flex"
-                  justifyContent="space-between"
-                  alignItems="flex-start"
-                  sx={{ '&:hover': { bgcolor: 'action.hover' } }}
+                  sx={{ p: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', '&:hover': { bgcolor: 'action.hover' } }}
                 >
                   <Box>
-                    <Typography variant="body2" color="text.secondary">
+                    <Typography variant="body2" color="textSecondary">
                       应用：{cardLink.appName}
                     </Typography>
-                    <Typography variant="body2" color="text.secondary">
+                    <Typography variant="body2" color="textSecondary">
                       卡密：{cardLink.cardKey}
                     </Typography>
-                    <Typography variant="body2" color="text.secondary">
+                    <Typography variant="body2" color="textSecondary">
                       手机号：{cardLink.phone || '无手机号'}
                     </Typography>
-                    <Typography variant="body2" color="text.secondary">
+                    <Typography variant="body2" color="textSecondary">
                       创建时间：{new Date(Number(cardLink.createdAt)).toLocaleString()}
                     </Typography>
                     {cardLink.expiryDays && (
-                      <Typography variant="body2" color="warning.main">
+                      <Typography variant="body2" color="warning">
                         过期天数：{cardLink.expiryDays} 天
                       </Typography>
                     )}
                     {cardLink.tags && cardLink.tags.length > 0 && (
-                      <Box mt={1}>
-                        <Typography variant="body2" color="text.secondary" mb={0.5}>
+                      <Box sx={{ mt: 1 }}>
+                        <Typography variant="body2" color="textSecondary" sx={{ mb: 0.5 }}>
                           标签：
                         </Typography>
                         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
@@ -1132,11 +1125,11 @@ function CardLinksContent() {
                       </Box>
                     )}
                     {statusFilter !== 'unused' && cardLink.firstUsedAt && (
-                      <Typography variant="body2" color="success.main">
+                      <Typography variant="body2" color="success">
                         首次使用：{new Date(Number(cardLink.firstUsedAt)).toLocaleString()}
                       </Typography>
                     )}
-                    <Box mt={1}>
+                    <Box sx={{ mt: 1 }}>
                       <Link
                         href={cardLink.url}
                         target="_blank"
@@ -1154,7 +1147,7 @@ function CardLinksContent() {
                       </Link>
                     </Box>
                   </Box>
-                  <Stack spacing={1} alignItems="flex-end">
+                  <Stack spacing={1} sx={{ alignItems: 'flex-end' }}>
                     <Tooltip title="复制链接">
                       <IconButton
                         onClick={async () => {
@@ -1186,8 +1179,8 @@ function CardLinksContent() {
                 </Box>
               ))
             ) : (
-              <Box p={3} textAlign="center">
-                <Typography color="text.secondary">
+              <Box sx={{ p: 3, textAlign: 'center' }}>
+                <Typography color="textSecondary">
                   {isLoading
                     ? '加载中...'
                     : cardLinks.length === 0
@@ -1201,7 +1194,7 @@ function CardLinksContent() {
 
             {/* 分页控件 */}
             {pagination.totalPages > 1 && (
-              <Box p={2} display="flex" justifyContent="center">
+              <Box sx={{ p: 2, display: 'flex', justifyContent: 'center' }}>
                 <Pagination
                   count={pagination.totalPages}
                   page={pagination.page}
@@ -1216,9 +1209,9 @@ function CardLinksContent() {
 
             {/* 加载状态 */}
             {isLoadingMore && (
-              <Box p={2} textAlign="center">
+              <Box sx={{ p: 2, textAlign: 'center' }}>
                 <CircularProgress size={28} />
-                <Typography ml={2} display="inline">
+                <Typography sx={{ ml: 2, display: 'inline' }}>
                   加载中...
                 </Typography>
               </Box>
@@ -1228,19 +1221,10 @@ function CardLinksContent() {
           {/* 全局加载指示器 */}
           {isLoading && (
             <Box
-              position="fixed"
-              top={0}
-              left={0}
-              width="100vw"
-              height="100vh"
-              display="flex"
-              alignItems="center"
-              justifyContent="center"
-              zIndex={1300}
-              bgcolor="rgba(255,255,255,0.5)"
+              sx={{ position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1300, bgcolor: 'rgba(255,255,255,0.5)' }}
             >
               <CircularProgress size={48} color="primary" />
-              <Typography ml={2} color="primary" fontWeight="medium">
+              <Typography sx={{ ml: 2, fontWeight: 'medium' }} color="primary">
                 加载中...
               </Typography>
             </Box>

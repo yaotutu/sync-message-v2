@@ -1,5 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  agentRules: false,
+  experimental: { agentUpgrade: false },
   allowedDevOrigins: ['192.168.55.100'],
   typescript: {
     // !! 仅在生产环境构建时禁用类型检查

@@ -1,4 +1,4 @@
-import { PrismaClient } from '@prisma/client';
+import { createPrismaClient } from './client.mjs';
 
 // 添加BigInt的JSON序列化支持
 BigInt.prototype.toJSON = function () {
@@ -6,7 +6,7 @@ BigInt.prototype.toJSON = function () {
 };
 
 // 创建Prisma客户端实例
-const prisma = new PrismaClient();
+const prisma = createPrismaClient();
 
 // 导出Prisma客户端
 export default prisma;

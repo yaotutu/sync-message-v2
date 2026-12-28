@@ -279,11 +279,11 @@ export default function UsersPage() {
   return (
     <Container maxWidth="xl" sx={{ py: 4 }}>
       <Paper sx={{ p: 3 }}>
-        <Box display="flex" justifyContent="space-between" alignItems="center" mb={3}>
+        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
           <Typography variant="h4" component="h1">
             用户管理
           </Typography>
-          <Box display="flex" gap={1}>
+          <Box sx={{ display: 'flex', gap: 1 }}>
             <Button
               variant="outlined"
               startIcon={<ArrowBackIcon />}
@@ -312,7 +312,7 @@ export default function UsersPage() {
           <Typography variant="h6" component="h2" gutterBottom>
             添加新用户
           </Typography>
-          <Box display="grid" gridTemplateColumns={{ xs: '1fr', md: 'repeat(3, 1fr)' }} gap={2}>
+          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' }, gap: 2 }}>
             <TextField
               label="用户名"
               value={newUsername}
@@ -342,7 +342,7 @@ export default function UsersPage() {
         </Paper>
 
         {loading ? (
-          <Box display="flex" justifyContent="center" py={4}>
+          <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
             <CircularProgress />
           </Box>
         ) : (
@@ -351,7 +351,7 @@ export default function UsersPage() {
               用户列表
             </Typography>
             {users.length === 0 ? (
-              <Typography variant="body1" textAlign="center" py={4}>
+              <Typography variant="body1" sx={{ textAlign: 'center', py: 4 }}>
                 暂无用户，请添加用户
               </Typography>
             ) : (
@@ -374,8 +374,8 @@ export default function UsersPage() {
                     <TableRow key={user.id} hover>
                       <TableCell>{user.username}</TableCell>
                       <TableCell>
-                        <Box display="flex" alignItems="center" gap={1}>
-                          <Typography variant="body2" fontFamily="monospace">
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                          <Typography variant="body2" sx={{ fontFamily: 'monospace' }}>
                             {user.webhookKey}
                           </Typography>
                           <Tooltip title="复制">
@@ -455,7 +455,7 @@ export default function UsersPage() {
                       {showExpirationColumns && (
                         <TableCell>
                           {editingExpiry === user.username ? (
-                            <Box display="flex" alignItems="center" gap={1}>
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                               <TextField
                                 size="small"
                                 value={expiryInput}
@@ -481,7 +481,7 @@ export default function UsersPage() {
                               </IconButton>
                             </Box>
                           ) : (
-                            <Box display="flex" alignItems="center" gap={1}>
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                               <Typography>{formatExpiryDate(user.expiryDate)}</Typography>
                               <IconButton
                                 size="small"

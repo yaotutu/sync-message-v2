@@ -277,8 +277,8 @@ test('browser regression suite', { timeout: 900_000 }, async (t) => {
       await page.goto(`${base}/templates`);
       await page.getByRole('alert').filter({ hasText: '无模版管理权限' }).waitFor();
 
-      await row.getByRole('checkbox', { name: '已禁用', exact: true }).click();
-      await row.getByRole('checkbox', { name: '已启用', exact: true }).waitFor();
+      await row.getByRole('switch', { name: '已禁用', exact: true }).click();
+      await row.getByRole('switch', { name: '已启用', exact: true }).waitFor();
       await page.goto(`${base}/user`);
       await page.getByRole('button', { name: '退出登录', exact: true }).click();
       await page.waitForURL(`${base}/`);

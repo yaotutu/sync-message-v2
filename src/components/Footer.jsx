@@ -72,7 +72,7 @@ export default function Footer({ visible = true }) {
         >
             <Typography
                 variant="body2"
-                color="text.secondary"
+                color="textSecondary"
                 sx={{
                     textAlign: 'center',
                     fontSize: { xs: '0.875rem', sm: '1rem' },

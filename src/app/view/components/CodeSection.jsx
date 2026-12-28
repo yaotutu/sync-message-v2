@@ -73,7 +73,7 @@ export default function CodeSection({
       </Paper>
       <Typography
         variant="caption"
-        color="text.secondary"
+        color="textSecondary"
         sx={{
           mt: 0.5,
           display: 'block',

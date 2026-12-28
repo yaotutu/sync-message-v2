@@ -182,7 +182,7 @@ export default function EmailsPage() {
 
       {/* 添加邮箱表单 */}
       <Paper sx={{ p: 3, mb: 3 }}>
-        <Stack direction="row" spacing={2} alignItems="center">
+        <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
           <TextField
             label="新邮箱地址"
             variant="outlined"
@@ -204,7 +204,7 @@ export default function EmailsPage() {
 
       {/* 邮箱列表 */}
       <Paper sx={{ p: 3 }}>
-        <Stack direction="row" justifyContent="space-between" alignItems="center" mb={2}>
+        <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
           <Typography variant="h6">已绑定邮箱</Typography>
           <Stack direction="row" spacing={1}>
             <Tooltip title="刷新">
@@ -221,18 +221,18 @@ export default function EmailsPage() {
         </Stack>
 
         {isLoading && emails.length === 0 ? (
-          <Box display="flex" justifyContent="center" p={3}>
+          <Box sx={{ display: 'flex', justifyContent: 'center', p: 3 }}>
             <CircularProgress />
           </Box>
         ) : emails.length === 0 ? (
-          <Typography variant="body1" color="text.secondary" textAlign="center" p={3}>
+          <Typography variant="body1" color="textSecondary" sx={{ textAlign: 'center', p: 3 }}>
             暂无绑定邮箱，请添加
           </Typography>
         ) : (
           <Stack spacing={1}>
             {emails.map((email) => (
               <Paper key={email} variant="outlined" sx={{ p: 2 }}>
-                <Stack direction="row" justifyContent="space-between" alignItems="center">
+                <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
                   <Typography>{email}</Typography>
                   <IconButton 
                     color="error" 

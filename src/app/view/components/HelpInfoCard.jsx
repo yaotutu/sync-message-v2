@@ -33,7 +33,7 @@ export default function HelpInfoCard() {
                     <Typography
                         variant={isMobile ? "h6" : "h5"}
                         component="h3"
-                        color="info.main"
+                        color="info"
                         sx={{ fontWeight: 'bold' }}
                     >
                         使用帮助
@@ -65,7 +65,7 @@ export default function HelpInfoCard() {
                         }}>
                             1
                         </Box>
-                        点右侧"复制账号"进入APP切换手机验证码登录粘贴上去～
+                        点右侧&quot;复制账号&quot;进入APP切换手机验证码登录粘贴上去～
                     </Typography>
 
                     <Typography
@@ -97,7 +97,7 @@ export default function HelpInfoCard() {
 
                 <Typography
                     variant="caption"
-                    color="info.main"
+                    color="info"
                     sx={{
                         mt: 2,
                         display: 'block',

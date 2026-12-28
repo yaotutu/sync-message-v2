@@ -1,8 +1,7 @@
-import { PrismaClient } from '@prisma/client';
-import dotenv from 'dotenv';
-dotenv.config();
+import 'dotenv/config';
+import { createPrismaClient } from '../src/lib/db/client.mjs';
 
-const prisma = new PrismaClient();
+const prisma = createPrismaClient();
 
 async function main() {
   const adminPassword = process.env.ADMIN_PASSWORD;

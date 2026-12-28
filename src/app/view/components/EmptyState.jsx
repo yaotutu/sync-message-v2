@@ -15,7 +15,7 @@ export default function EmptyState() {
                 p: 2
             }}
         >
-            <Typography variant="body1" color="text.secondary" align="center">
+            <Typography variant="body1" color="textSecondary" align="center">
                 暂无数据
             </Typography>
         </Box>

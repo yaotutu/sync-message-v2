@@ -49,12 +49,12 @@ export default function FooterControlExample() {
                 </Button>
             </Box>
 
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant="body2" color="textSecondary">
                 在任何页面都可以调用这些函数来控制Footer：
             </Typography>
 
             <Box sx={{ mt: 1, p: 1, bgcolor: 'grey.100', borderRadius: 1, fontFamily: 'monospace', fontSize: '0.875rem' }}>
-                <div>import {`{ footerControl }`} from '@/store';</div>
+                <div>import {`{ footerControl }`} from &apos;@/store&apos;;</div>
                 <div>footerControl.show();    // 显示Footer</div>
                 <div>footerControl.hide();    // 隐藏Footer</div>
                 <div>footerControl.toggle();  // 切换Footer</div>

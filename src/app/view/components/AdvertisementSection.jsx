@@ -12,18 +12,16 @@ export default function AdvertisementSection({ cardKey }) {
     const [showAds, setShowAds] = useState(true);
     const [loading, setLoading] = useState(true);
 
-    // 验证必填参数
-    if (!cardKey) {
-        console.error('AdvertisementSection: cardKey 参数是必填的');
-        return null;
-    }
-
     // 从环境变量读取广告信息
     const adContent = process.env.NEXT_PUBLIC_AD_CONTENT || '《顽童科技》👉资深专业团队、方案咨询DIY定制、小程序/编程/脚本开发、快速交付！';
     const adUrl = process.env.NEXT_PUBLIC_AD_URL || 'https://example.com';
 
     // 查询用户showAds设置
     useEffect(() => {
+        if (!cardKey) {
+            console.error('AdvertisementSection: cardKey 参数是必填的');
+            return;
+        }
         const checkUserAdsSetting = async () => {
             try {
                 const response = await fetch(`/api/public/user-ads-setting?cardKey=${encodeURIComponent(cardKey)}`);
@@ -47,7 +45,7 @@ export default function AdvertisementSection({ cardKey }) {
     }, [cardKey]);
 
     // 如果正在加载或用户设置不显示广告，返回null
-    if (loading || !showAds) {
+    if (!cardKey || loading || !showAds) {
         return null;
     }
 
@@ -90,7 +88,7 @@ export default function AdvertisementSection({ cardKey }) {
                     </Typography>
                     <Typography
                         variant="caption"
-                        color="text.secondary"
+                        color="textSecondary"
                         sx={{
                             mt: 1,
                             display: 'block',

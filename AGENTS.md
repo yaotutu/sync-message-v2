@@ -37,7 +37,7 @@
 
 ## 本地运行和验证
 
-1. 使用 `npm ci` 按锁文件安装依赖。
+1. 使用 Node.js 22.18+（22.x）或 24+，通过 `npm ci` 按锁文件安装依赖。
 2. 将 `env.example` 复制为 `.env`，填入本地开发配置，确认 `DATABASE_URL` 指向本地 SQLite。执行 `npm run init-db` 应用迁移并写入种子数据。
 3. 执行 `npm run dev`，默认访问 `http://localhost:3000`。可用 `PORT=8080 npm run dev` 指定端口。
 4. 每次改动后运行 `npm run test:all`，确认工具函数、迁移、API、模拟转发和 Chromium 测试全部通过。首次运行需要 `npx playwright install chromium`。排查单项时可运行对应的测试命令，原有 `test/` 脚本可按需手动执行。

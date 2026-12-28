@@ -122,7 +122,7 @@ export default function ConfigDialog({ open, onClose }) {
                 fullWidth
             >
                 <DialogTitle>
-                    <Box display="flex" justifyContent="space-between" alignItems="center">
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                         <Typography variant="h6">短信转发器配置文件</Typography>
                         <IconButton onClick={onClose} size="small">
                             <Close />
@@ -132,7 +132,7 @@ export default function ConfigDialog({ open, onClose }) {
 
                 <DialogContent>
                     {loading ? (
-                        <Box display="flex" justifyContent="center" alignItems="center" sx={{ py: 4 }}>
+                        <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', py: 4 }}>
                             <CircularProgress />
                         </Box>
                     ) : error ? (
@@ -142,7 +142,7 @@ export default function ConfigDialog({ open, onClose }) {
                     ) : configData ? (
                         <>
                             <Box sx={{ mb: 3 }}>
-                                <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+                                <Typography variant="body2" color="textSecondary" sx={{ mb: 2 }}>
                                     请按照以下步骤配置您的短信转发器：
                                 </Typography>
 
@@ -156,8 +156,8 @@ export default function ConfigDialog({ open, onClose }) {
                                         mb: 2
                                     }}
                                 >
-                                    <Box display="flex" justifyContent="space-between" alignItems="center" sx={{ mb: 1 }}>
-                                        <Typography variant="subtitle2" color="success.main" sx={{ fontWeight: 'bold' }}>
+                                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
+                                        <Typography variant="subtitle2" color="success" sx={{ fontWeight: 'bold' }}>
                                             第一步：下载短信转发器应用
                                         </Typography>
                                         <Button
@@ -170,7 +170,7 @@ export default function ConfigDialog({ open, onClose }) {
                                             下载APK
                                         </Button>
                                     </Box>
-                                    <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+                                    <Typography variant="body2" color="textSecondary" sx={{ mb: 1 }}>
                                         如果您还没有安装短信转发器应用，请先下载并安装：
                                     </Typography>
                                     <Typography variant="body2" sx={{
@@ -184,8 +184,8 @@ export default function ConfigDialog({ open, onClose }) {
                                     }}>
                                         {getApkDownloadUrl()}
                                     </Typography>
-                                    <Typography variant="caption" color="text.secondary" sx={{ mt: 1, display: 'block' }}>
-                                        安装说明：下载完成后，在Android设备上点击APK文件进行安装，需要允许"未知来源"应用安装权限
+                                    <Typography variant="caption" color="textSecondary" sx={{ mt: 1, display: 'block' }}>
+                                        安装说明：下载完成后，在Android设备上点击APK文件进行安装，需要允许&quot;未知来源&quot;应用安装权限
                                     </Typography>
                                 </Paper>
 
@@ -199,7 +199,7 @@ export default function ConfigDialog({ open, onClose }) {
                                         mb: 2
                                     }}
                                 >
-                                    <Box display="flex" justifyContent="space-between" alignItems="center" sx={{ mb: 1 }}>
+                                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
                                         <Typography variant="subtitle2" color="primary" sx={{ fontWeight: 'bold' }}>
                                             第二步：配置Webhook Server
                                         </Typography>
@@ -232,8 +232,8 @@ export default function ConfigDialog({ open, onClose }) {
                                         position: 'relative'
                                     }}
                                 >
-                                    <Box display="flex" justifyContent="space-between" alignItems="center" sx={{ mb: 1 }}>
-                                        <Typography variant="subtitle2" color="text.secondary">
+                                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
+                                        <Typography variant="subtitle2" color="textSecondary">
                                             第三步：复制配置文件到应用
                                         </Typography>
                                         <IconButton

@@ -210,7 +210,7 @@ export default function MessagesPage() {
             <Box sx={{ maxWidth: '900px', mx: 'auto', px: 2 }}>
                 {/* 标题栏 */}
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
-                    <Typography variant="h4" component="h1" fontWeight="bold" color="#333">
+                    <Typography variant="h4" component="h1" sx={{ fontWeight: 'bold' }} color="#333">
                         我的消息
                     </Typography>
                     <Button
@@ -296,7 +296,7 @@ export default function MessagesPage() {
                     {/* 搜索结果统计 */}
                     {searchQuery && (
                         <Typography variant="body2" color="#666" sx={{ mt: 2 }}>
-                            搜索 "{searchQuery}" 找到 {messages.length} 个结果
+                            搜索 &quot;{searchQuery}&quot; 找到 {messages.length} 个结果
                         </Typography>
                     )}
                 </Paper>
@@ -312,7 +312,7 @@ export default function MessagesPage() {
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                             <FilterListIcon sx={{ color: '#666' }} />
-                            <Typography variant="body1" color="#333" fontWeight="500">
+                            <Typography variant="body1" color="#333" sx={{ fontWeight: '500' }}>
                                 消息类型:
                             </Typography>
                         </Box>
@@ -475,7 +475,7 @@ export default function MessagesPage() {
                     {/* 空状态 */}
                     {messages.length === 0 && (
                         <Box sx={{ p: 6, textAlign: 'center' }}>
-                            <Typography color="#999" fontSize="16px">
+                            <Typography color="#999" sx={{ fontSize: '16px' }}>
                                 {isLoading ? '加载中...' : '暂无消息'}
                             </Typography>
                         </Box>

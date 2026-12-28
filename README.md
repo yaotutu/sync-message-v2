@@ -7,9 +7,11 @@
 
 如果已有 SQLite 数据库，先复制数据库，再在副本上检查表结构和 `_prisma_migrations`。迁移基线对应接入邮件前的 `main` 数据模型。已有数据库需要按其实际表结构核对迁移历史后再升级。
 
+Prisma 7 通过 SQLite 驱动连接数据库。已有的相对地址仍以 `prisma/` 为基准，例如 `file:./database.db` 指向 `prisma/database.db`。`npm run build` 会先生成 Prisma Client。
+
 ## 回归测试
 
-建议使用 Node.js 22 或更高版本。每次改动后运行 `npm run test:all`，一次执行工具函数、SQLite 迁移、真实 Next.js API、短信和邮件模拟转发，以及 Chromium 浏览器测试。首次运行前执行 `npx playwright install chromium`。
+使用 Node.js 22.18+（22.x）或 24+。每次改动后运行 `npm run test:all`，一次执行工具函数、SQLite 迁移、真实 Next.js API、短信和邮件模拟转发，以及 Chromium 浏览器测试。首次运行前执行 `npx playwright install chromium`。
 
 完整套件依次运行各组测试，最后汇总结果，任一用例失败都会返回非零退出码。排查单项时也可以运行 `npm test` 或 `npm run test:browser`。
 

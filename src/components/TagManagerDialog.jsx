@@ -138,7 +138,7 @@ export default function TagManagerDialog({ open, onClose, onTagsChange }) {
 
                     {/* 添加新标签 */}
                     <Box>
-                        <Typography variant="subtitle2" mb={1}>
+                        <Typography variant="subtitle2" sx={{ mb: 1 }}>
                             添加新标签
                         </Typography>
                         <Box sx={{ display: 'flex', gap: 1 }}>
@@ -164,7 +164,7 @@ export default function TagManagerDialog({ open, onClose, onTagsChange }) {
 
                     {/* 现有标签列表 */}
                     <Box>
-                        <Typography variant="subtitle2" mb={1}>
+                        <Typography variant="subtitle2" sx={{ mb: 1 }}>
                             现有标签 ({tags.length})
                         </Typography>
                         {tags.length > 0 ? (
@@ -182,7 +182,7 @@ export default function TagManagerDialog({ open, onClose, onTagsChange }) {
                                 ))}
                             </Box>
                         ) : (
-                            <Typography variant="body2" color="text.secondary">
+                            <Typography variant="body2" color="textSecondary">
                                 暂无标签，请添加新标签
                             </Typography>
                         )}

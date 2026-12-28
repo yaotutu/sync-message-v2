@@ -80,14 +80,14 @@ export default function UserPage() {
     return (
       <div className="bg-gray-100 dark:bg-gray-900 py-8 px-4" style={{ height: '100%' }}>
         <div className="max-w-4xl mx-auto">
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm p-6">
             <div className="animate-pulse">
-              <div className="h-8 bg-gray-200 dark:bg-gray-700 rounded w-1/3 mb-6"></div>
+              <div className="h-8 bg-gray-200 dark:bg-gray-700 rounded-sm w-1/3 mb-6"></div>
               <div className="space-y-4">
-                <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-full"></div>
-                <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-5/6"></div>
-                <div className="h-10 bg-gray-200 dark:bg-gray-700 rounded"></div>
-                <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-3/4"></div>
+                <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded-sm w-full"></div>
+                <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded-sm w-5/6"></div>
+                <div className="h-10 bg-gray-200 dark:bg-gray-700 rounded-sm"></div>
+                <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded-sm w-3/4"></div>
               </div>
             </div>
           </div>
@@ -100,7 +100,7 @@ export default function UserPage() {
     return (
       <div className="bg-gray-100 dark:bg-gray-900 py-8 px-4" style={{ height: '100%' }}>
         <div className="max-w-4xl mx-auto">
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm p-6">
             <div className="text-center">
               <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">加载失败</h2>
               <p className="text-red-500 mb-4">{error}</p>
@@ -122,7 +122,7 @@ export default function UserPage() {
       <div className="max-w-4xl mx-auto">
         <div className="space-y-6">
           {/* 页面头部 */}
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm p-6">
             <div className="flex justify-between items-center mb-4">
               <h2 className="text-2xl font-bold text-gray-900 dark:text-white">用户中心</h2>
               <div className="flex items-center gap-2">
@@ -166,7 +166,7 @@ export default function UserPage() {
           </div>
 
           {/* 配置文件区域 */}
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm p-6">
             <div className="flex justify-between items-center mb-4">
               <h3 className="text-xl font-bold text-gray-900 dark:text-white">短信转发器配置</h3>
               <Button
@@ -190,7 +190,7 @@ export default function UserPage() {
           </div>
 
           {/* 功能导航卡片 */}
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm p-6">
             <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-4">功能导航</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <NavigationCard
