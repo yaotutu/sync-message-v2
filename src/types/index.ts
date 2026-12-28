@@ -10,6 +10,7 @@ export interface CreateTemplateDTO {
     mode: string;
     pattern: string;
     description?: string;
+    isActive?: boolean;
   }>;
 }
 
@@ -26,6 +27,7 @@ export interface UpdateTemplateDTO {
     mode: string;
     pattern: string;
     description?: string;
+    isActive?: boolean;
   }>;
 }
 

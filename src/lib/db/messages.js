@@ -10,6 +10,34 @@ export async function createMessage(data, client = prisma) {
   return client.message.create({ data });
 }
 
+export function findCardMessageCandidates({ username, firstUsedAt, phone, type }, after, take) {
+  const isEmail = type === 'email';
+  return prisma.message.findMany({
+    where: {
+      username,
+      systemReceivedAt: { gt: firstUsedAt },
+      sourceType: { in: isEmail ? ['EMAIL', 'email'] : ['SMS', 'sms'] },
+      senderPhone: isEmail ? phone : { contains: phone },
+      ...(after && {
+        OR: [
+          { systemReceivedAt: { gt: after.systemReceivedAt } },
+          { systemReceivedAt: after.systemReceivedAt, id: { gt: after.id } },
+        ],
+      }),
+    },
+    orderBy: [{ systemReceivedAt: 'asc' }, { id: 'asc' }],
+    take,
+    select: {
+      id: true,
+      smsContent: true,
+      smsReceivedAt: true,
+      systemReceivedAt: true,
+      sourceType: true,
+      senderPhone: true,
+    },
+  });
+}
+
 /**
  * 获取用户消息
  * @param {string} username - 用户名

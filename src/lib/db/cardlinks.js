@@ -1,6 +1,33 @@
 import prisma, { transaction } from './index.js';
 import { randomUUID } from 'crypto';
 
+export function getPublicCardLink(where) {
+  return prisma.cardLink.findUnique({
+    where,
+    select: {
+      id: true,
+      username: true,
+      phone: true,
+      firstUsedAt: true,
+      templateId: true,
+      expiryDays: true,
+      type: true,
+      message: true,
+    },
+  });
+}
+
+export function activatePublicCardLink(id) {
+  return prisma.cardLink.updateMany({
+    where: { id, firstUsedAt: null },
+    data: { firstUsedAt: Date.now() },
+  });
+}
+
+export function bindPublicCardMessage(id, messageId) {
+  return prisma.cardLink.updateMany({ where: { id, messageId: null }, data: { messageId } });
+}
+
 /**
  * 生成卡密链接的key
  * @returns {string}

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { validateUser } from '@/lib/services/users';
 import { createCardLink } from '@/lib/services/cardlinks';
 import { CreateCardLinkDTO, CardLinkResponseDTO } from '@/types';
-import { getTemplateById } from '@/lib/services/templates';
+import { getUsableTemplateById } from '@/lib/db/templates';
 import { getUserCardLinks } from '@/lib/db/cardlinks';
 
 /**
@@ -175,7 +175,7 @@ export async function POST(request: NextRequest) {
     let templateName = '';
     if (data.templateId) {
       console.log(`尝试获取模板: ${data.templateId}`);
-      const template = await getTemplateById(data.templateId);
+      const template = await getUsableTemplateById(data.templateId, username);
       if (!template) {
         console.log(`错误: 模板不存在 - ${data.templateId}`);
         return NextResponse.json({ success: false, message: '指定的模板不存在' }, { status: 400 });

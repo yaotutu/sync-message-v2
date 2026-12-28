@@ -40,7 +40,7 @@
 1. 使用 `npm ci` 按锁文件安装依赖。
 2. 将 `env.example` 复制为 `.env`，填入本地开发配置，确认 `DATABASE_URL` 指向本地 SQLite。执行 `npm run init-db` 应用迁移并写入种子数据。
 3. 执行 `npm run dev`，默认访问 `http://localhost:3000`。可用 `PORT=8080 npm run dev` 指定端口。
-4. 根据改动选跑 `test/` 下相关脚本。先检查脚本是否依赖本地服务、测试账号或种子数据，以及它实际调用了应用代码还是只运行模拟数据。
+4. 每次改动后运行 `npm run test:all`，确认工具函数、迁移、API、模拟转发和 Chromium 测试全部通过。首次运行需要 `npx playwright install chromium`。排查单项时可运行对应的测试命令，原有 `test/` 脚本可按需手动执行。
 5. 用 `npm run build` 检查生产构建。构建配置会忽略 TypeScript 错误，涉及类型的改动应另外执行 `npx tsc --noEmit`。交付时说明实际运行的检查和遇到的阻塞。
 
 使用本地测试数据验证消息和权限流程。提交中不得包含真实账号、卡密、Webhook 密钥、短信内容、本地 `.env` 或 SQLite 数据库文件。

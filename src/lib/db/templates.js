@@ -43,8 +43,8 @@ export async function getTemplateRulesFromDb(templateId) {
 /**
  * 根据ID获取模板
  */
-export async function getTemplateByIdFromDb(id) {
-  return await prisma.template.findUnique({
+export async function getTemplateByIdFromDb(id, client = prisma) {
+  return await client.template.findUnique({
     where: { id },
     select: {
       id: true,
@@ -53,6 +53,13 @@ export async function getTemplateByIdFromDb(id) {
       createdAt: true,
       updatedAt: true,
     },
+  });
+}
+
+export function getUsableTemplateById(id, username) {
+  return prisma.template.findFirst({
+    where: { id, OR: [{ username }, { isPublic: true }] },
+    select: { name: true },
   });
 }
 
@@ -104,7 +111,7 @@ export async function createTemplateInDb(templateData, rules = []) {
           pattern: rule.pattern,
           description: rule.description || '',
           orderNum: i + 1,
-          isActive: true,
+          isActive: rule.isActive ?? true,
         })),
       });
     }
@@ -121,7 +128,7 @@ export async function createTemplateInDb(templateData, rules = []) {
         pattern: rule.pattern,
         description: rule.description || '',
         orderNum: i + 1,
-        isActive: true,
+        isActive: rule.isActive ?? true,
       })),
     };
   });
@@ -131,6 +138,7 @@ export async function createTemplateInDb(templateData, rules = []) {
  * 更新模板
  */
 export async function updateTemplateInDb(id, templateData, rules) {
+  if (!templateData.username) return null;
   return await transaction(async (prisma) => {
     const now = new Date().toISOString();
     const updates = {};
@@ -147,17 +155,13 @@ export async function updateTemplateInDb(id, templateData, rules) {
       updates.isPublic = templateData.isPublic;
     }
 
-    if (templateData.username !== undefined) {
-      updates.username = templateData.username;
-    }
-
     updates.updatedAt = now;
 
-    // 更新模板
-    await prisma.template.update({
-      where: { id },
+    const updated = await prisma.template.updateMany({
+      where: { id, username: templateData.username },
       data: updates,
     });
+    if (updated.count === 0) return null;
 
     if (rules) {
       // 删除现有规则
@@ -175,13 +179,13 @@ export async function updateTemplateInDb(id, templateData, rules) {
             pattern: rule.pattern,
             description: rule.description || '',
             orderNum: i + 1,
-            isActive: true,
+            isActive: rule.isActive ?? true,
           })),
         });
       }
     }
 
-    return getTemplateByIdFromDb(id);
+    return getTemplateByIdFromDb(id, prisma);
   });
 }
 
@@ -189,27 +193,9 @@ export async function updateTemplateInDb(id, templateData, rules) {
  * 删除模板
  */
 export async function deleteTemplateFromDb(id, username) {
-  return await transaction(async (prisma) => {
-    // 先获取模板信息
-    const template = await prisma.template.findUnique({
-      where: { id },
-      select: { username: true },
-    });
-
-    if (!template) {
-      return false;
-    }
-
-    // 验证权限：模板所有者或管理员可以删除
-    if (template.username && template.username !== username) {
-      throw new Error('无权删除此模板');
-    }
-
-    const result = await prisma.template.delete({
-      where: { id },
-    });
-    return !!result;
-  });
+  if (!username) return false;
+  const result = await prisma.template.deleteMany({ where: { id, username } });
+  return result.count > 0;
 }
 
 /**

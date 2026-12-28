@@ -63,6 +63,16 @@ function applyRule(messages, rule) {
                 }
                 break;
 
+            case 'within_minutes':
+            case 'within_hours':
+            case 'within_days':
+                return filterByTime(messages, rule);
+
+            case 'min_length':
+            case 'max_length':
+            case 'exact_length':
+                return filterByLength(messages, rule);
+
             default:
                 console.log(`[messageProcessor] 未知规则模式: ${rule.mode}，跳过`);
                 return messages;
@@ -196,4 +206,4 @@ export async function processMessagesWithRules(messages, templateId) {
         console.error(`[messageProcessor] 规则管道处理失败:`, error);
         return messages; // 处理失败时返回原消息列表
     }
-} 
+}

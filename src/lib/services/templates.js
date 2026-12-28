@@ -161,7 +161,7 @@ export async function updateTemplate(id, data) {
       }
 
       return { ...rule, pattern };
-    }) || [];
+    });
 
   return await updateTemplateInDb(id, data, processedRules);
 }

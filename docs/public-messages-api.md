@@ -3,7 +3,7 @@
 ## 接口概述
 
 **接口路径**: `GET /api/public/messages`  
-**功能**: 根据卡密链接获取用户的最新消息内容，支持消息过滤和规则处理  
+**功能**: 返回卡密启用后第一条符合模板的消息。匹配成功后将消息绑定到卡密，后续请求复用同一条消息。
 **认证方式**: 无需认证（公共接口）  
 **适用场景**: 第三方应用通过卡密链接获取用户消息
 
@@ -15,7 +15,7 @@
 |--------|------|------|------|
 | `cardKey` | string | 卡密链接密钥 | `ABC123DEF456GHIJ` |
 | `appName` | string | 应用名称 | `微信` |
-| `phone` | string | 手机号码 | `13800138000` |
+| `phone` | string | 卡密配置的手机号或邮箱地址 | `13800138000` |
 
 ### 请求示例
 
@@ -197,9 +197,10 @@ const messages = await prisma.message.findMany({
     where: {
         username: cardLink.username,                    // 精确匹配用户名
         systemReceivedAt: { gt: firstUsedAt },         // 时间范围过滤
+        sourceType: { in: ['SMS', 'sms'] },             // 短信卡密只查短信
         senderPhone: { contains: decodedPhone }         // 发送者手机号模糊匹配
     },
-    orderBy: { systemReceivedAt: 'desc' },             // 按时间倒序
+    orderBy: [{ systemReceivedAt: 'asc' }, { id: 'asc' }],
     select: {
         id: true,
         smsContent: true,
@@ -217,7 +218,8 @@ const messages = await prisma.message.findMany({
 |------|---------|------|------|
 | `username` | **精确匹配** | 用户名必须完全相等 | `username = "user123"` |
 | `systemReceivedAt` | **范围匹配** | 系统接收时间必须大于首次使用时间 | `systemReceivedAt > 1703123456789` |
-| `senderPhone` | **模糊匹配** | 发送者手机号必须连续包含phone参数 | `senderPhone LIKE "%13800138000%"` |
+| `sourceType` | **来源匹配** | 短信卡密查短信，邮件卡密查邮件 | `SMS` 或 `EMAIL` |
+| `senderPhone` | **按卡密类型匹配** | 短信地址连续包含号码，邮件地址必须完全相等 | `bank_13800138000` 或 `relay@example.test` |
 
 #### 4.3 senderPhone模糊匹配示例
 
@@ -232,7 +234,7 @@ senderPhone: "sms_13800138000_code"  // 中间包含
 
 // 匹配失败的情况
 senderPhone: "1380013800"            // 不完整
-senderPhone: "138001380001"          // 超出长度
+senderPhone: "13800138001"           // 号码不同
 senderPhone: "138_001_380_00"        // 不连续
 senderPhone: null                    // 空值
 ```
@@ -359,7 +361,7 @@ const messageContent = finalMessage ? finalMessage.smsContent : '';
 ```
 
 **选择逻辑**: 
-- 取规则处理后的第一条消息（最新消息）
+- 从早到晚检查候选消息，跳过不符合规则的消息。同一接收时间按消息 ID 升序，首次绑定结果由并发请求共享。
 - 如果没有消息，返回空字符串
 
 #### 6.2 响应格式
@@ -425,7 +427,7 @@ const response = {
 
 - **复合唯一索引**: 卡密链接查询使用复合唯一索引
 - **字段选择**: 只查询必要的字段（select优化）
-- **时间排序**: 按时间倒序排列，优先获取最新消息
+- **时间排序**: 按接收时间和消息 ID 升序排列，选择最早符合规则的消息
 
 ### 2. 规则处理优化
 
@@ -477,7 +479,7 @@ const response = {
           │
           ▼
 ┌─────────────────┐
-│ 选择最新消息    │ ← 取第一条消息
+│ 选择匹配消息    │ ← 取第一条符合规则的消息
 └─────────┬───────┘
           │
           ▼
@@ -503,7 +505,7 @@ const response = {
 ### 1. 基础使用
 
 ```bash
-# 获取用户最新消息
+# 获取卡密匹配的消息
 curl "http://localhost:3000/api/public/messages?cardKey=ABC123DEF456GHIJ&appName=微信&phone=13800138000"
 ```
 
@@ -552,4 +554,4 @@ curl "http://localhost:3000/api/public/messages?cardKey=INVALID&appName=微信&p
 - 规则处理异常
 - 响应格式错误
 
-这个API的核心价值在于通过精确的卡密链接验证和灵活的规则管道处理，为用户提供个性化的消息过滤服务，确保消息的安全性和准确性。 
+这个API的核心价值在于通过精确的卡密链接验证和灵活的规则管道处理，为用户提供个性化的消息过滤服务，确保消息的安全性和准确性。

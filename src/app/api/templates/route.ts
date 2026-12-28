@@ -3,7 +3,6 @@ import { verifyTemplateAccess, verifyUserAuth } from '@/lib/services/auth';
 import {
   getAllTemplates,
   createTemplate,
-  getTemplateById,
   updateTemplate,
   deleteTemplate,
 } from '@/lib/services/templates';
@@ -84,8 +83,10 @@ export async function PATCH(request: NextRequest) {
     const template = await updateTemplate(data.id, {
       ...data,
       username: authResult.username,
-      rules: data.rules || [],
     });
+    if (!template) {
+      return NextResponse.json({ success: false, message: '模板不存在' }, { status: 404 });
+    }
     return NextResponse.json({ success: true, data: template });
   } catch (error) {
     console.error('更新模板失败:', error);
@@ -112,7 +113,9 @@ export async function DELETE(request: NextRequest) {
     }
 
     // 删除模板
-    await deleteTemplate(id, authResult.username);
+    if (!(await deleteTemplate(id, authResult.username))) {
+      return NextResponse.json({ success: false, message: '模板不存在' }, { status: 404 });
+    }
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error('删除模板失败:', error);
