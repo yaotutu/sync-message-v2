@@ -16,8 +16,11 @@ alwaysApply: false
 - `userApi`: 用户API封装(get/post/patch/delete)
 - `adminApi`: 管理员API封装(get/post/patch/delete)
 
+#### account-profile.ts
+- `loadAccountProfile()`: 从服务端获取当前用户资料和权限
+
 #### auth.js
-- `getAuthStatus()`: 获取用户认证状态
+- `logout()`: 清除本地登录凭据
 
 #### clipboard.ts
 - `copyToClipboard(text, onSuccess, onError)`: 复制文本到剪贴板

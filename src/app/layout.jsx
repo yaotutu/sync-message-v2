@@ -1,5 +1,8 @@
+import 'antd/dist/reset.css';
 import './globals.css';
-import FooterController from '@/components/FooterController';
+import { AntdRegistry } from '@ant-design/nextjs-registry';
+import { Layout } from 'antd';
+import UiProvider from '@/components/UiProvider';
 
 export const metadata = {
   title: '消息同步管理系统',
@@ -8,18 +11,15 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="zh-CN" className="tongyi-design-pc">
-      <body className="h-screen bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 antialiased overflow-hidden">
-        <div style={{
-          display: 'flex',
-          flexDirection: 'column',
-          height: '100vh'
-        }}>
-          <main style={{ flex: 1, overflow: 'auto' }}>
-            {children}
-          </main>
-          <FooterController />
-        </div>
+    <html lang="zh-CN">
+      <body>
+        <AntdRegistry>
+          <UiProvider>
+            <Layout style={{ minHeight: '100dvh' }}>
+              <main className="site-main">{children}</main>
+            </Layout>
+          </UiProvider>
+        </AntdRegistry>
       </body>
     </html>
   );

@@ -1,19 +1,7 @@
-import { useState, useEffect } from 'react';
-import {
-    Dialog,
-    DialogTitle,
-    DialogContent,
-    DialogActions,
-    Button,
-    TextField,
-    Box,
-    Typography,
-    Chip,
-    IconButton,
-    Alert,
-    Stack
-} from '@mui/material';
-import { Add as AddIcon, Delete as DeleteIcon } from '@mui/icons-material';
+'use client';
+
+import { useEffect, useState } from 'react';
+import { Alert, Button, Empty, Flex, Input, Modal, Tag } from 'antd';
 import { userApi } from '@/lib/utils/api-client';
 
 export default function TagManagerDialog({ open, onClose, onTagsChange }) {
@@ -117,84 +105,27 @@ export default function TagManagerDialog({ open, onClose, onTagsChange }) {
     };
 
     return (
-        <Dialog
-            open={open}
-            onClose={handleClose}
-            maxWidth="sm"
-            fullWidth
-        >
-            <DialogTitle>
-                标签管理
-            </DialogTitle>
-
-            <DialogContent>
-                <Stack spacing={3}>
-                    {/* 错误提示 */}
-                    {error && (
-                        <Alert severity="error" onClose={() => setError('')}>
-                            {error}
-                        </Alert>
-                    )}
-
-                    {/* 添加新标签 */}
-                    <Box>
-                        <Typography variant="subtitle2" sx={{ mb: 1 }}>
-                            添加新标签
-                        </Typography>
-                        <Box sx={{ display: 'flex', gap: 1 }}>
-                            <TextField
-                                size="small"
-                                value={newTag}
-                                onChange={(e) => setNewTag(e.target.value)}
-                                placeholder="输入新标签名称"
-                                onKeyPress={handleKeyPress}
-                                disabled={loading}
-                                sx={{ flex: 1 }}
-                            />
-                            <Button
-                                variant="contained"
-                                onClick={addNewTag}
-                                disabled={!newTag.trim() || loading}
-                                startIcon={<AddIcon />}
-                            >
-                                添加
-                            </Button>
-                        </Box>
-                    </Box>
-
-                    {/* 现有标签列表 */}
-                    <Box>
-                        <Typography variant="subtitle2" sx={{ mb: 1 }}>
-                            现有标签 ({tags.length})
-                        </Typography>
-                        {tags.length > 0 ? (
-                            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-                                {tags.map((tag) => (
-                                    <Chip
-                                        key={tag}
-                                        label={tag}
-                                        onDelete={() => removeTag(tag)}
-                                        deleteIcon={<DeleteIcon />}
-                                        disabled={loading}
-                                        color="primary"
-                                        variant="outlined"
-                                    />
-                                ))}
-                            </Box>
-                        ) : (
-                            <Typography variant="body2" color="textSecondary">
-                                暂无标签，请添加新标签
-                            </Typography>
-                        )}
-                    </Box>
-                </Stack>
-            </DialogContent>
-
-            <DialogActions>
-                <Button onClick={handleClose} disabled={loading}>
-                    关闭
-                </Button>
-            </DialogActions>
-        </Dialog>
+        <Modal open={open} title="标签管理" onCancel={handleClose}
+            footer={<Button onClick={handleClose} disabled={loading}>关闭</Button>}>
+            <div className="page-stack">
+                {error && <Alert showIcon type="error" title={error} closable={{ onClose: () => setError('') }} />}
+                <label className="field">
+                    添加新标签
+                    <Input value={newTag} onChange={(event) => setNewTag(event.target.value)}
+                        onPressEnter={handleKeyPress} placeholder="输入新标签名称" disabled={loading} />
+                </label>
+                <div><Button type="primary" onClick={addNewTag} disabled={!newTag.trim() || loading}>添加</Button></div>
+                {tags.length ? (
+                    <Flex gap="small" wrap>
+                        {tags.map((tag) => (
+                            <Tag key={tag} closable={!loading} onClose={(event) => {
+                                event.preventDefault();
+                                void removeTag(tag);
+                            }}>{tag}</Tag>
+                        ))}
+                    </Flex>
+                ) : <Empty description="暂无标签，请添加新标签" />}
+            </div>
+        </Modal>
     );
-} 
+}

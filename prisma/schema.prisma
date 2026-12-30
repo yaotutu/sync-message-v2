@@ -19,11 +19,22 @@ model User {
   emails             String?    @default("[]") @map("emails")
   showFooter         Boolean    @default(true) @map("show_footer")
   showAds            Boolean    @default(true) @map("show_ads")
+  isPaid             Boolean    @default(false) @map("is_paid")
+  footerEnabled      Boolean    @default(false) @map("footer_enabled")
+  footerContent      String     @default("") @map("footer_content")
   templates          Template[]
   cardLinks          CardLink[]
   messages           Message[]
 
   @@map("users")
+}
+
+model PlatformFooter {
+  id      Int     @id
+  enabled Boolean @default(false)
+  content String  @default("")
+
+  @@map("platform_footer")
 }
 
 model Message {

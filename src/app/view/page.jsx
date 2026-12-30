@@ -2,11 +2,10 @@
 
 import { useState, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { Box, Container, useTheme, useMediaQuery } from '@mui/material';
+import Footer from '@/components/Footer';
 import { copyToClipboard } from '@/lib/utils/clipboard';
 import { extractVerificationCode, fetchMessageData } from './utils/messageUtils';
 import {
-    AdvertisementSection,
     HeaderCard,
     HelpInfoCard,
     MessageContent,
@@ -25,9 +24,6 @@ function ViewPageContent() {
     const [codeDialogOpen, setCodeDialogOpen] = useState(false);
     const [lastCode, setLastCode] = useState(null);
     const [codeLoading, setCodeLoading] = useState(false);
-
-    const theme = useTheme();
-    const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
 
     useEffect(() => {
         const cardKey = searchParams.get('cardKey');
@@ -113,7 +109,7 @@ function ViewPageContent() {
 
     // 渲染不同状态
     if (isLoading) {
-        return <LoadingState isMobile={isMobile} />;
+        return <LoadingState />;
     }
 
     if (error || (data && data.isExpired)) {
@@ -122,7 +118,6 @@ function ViewPageContent() {
                 error={error}
                 isExpired={data?.isExpired}
                 expiryDays={data?.expiryDays}
-                firstUsedAt={data?.firstUsedAt}
             />
         );
     }
@@ -140,65 +135,22 @@ function ViewPageContent() {
     const displayContent = verificationCode || message || '未找到验证码';
 
     return (
-        <Box
-            sx={{
-                height: '100%',
-                bgcolor: 'grey.100',
-                py: { xs: 2, sm: 4 },
-                px: { xs: 1, sm: 2 }
-            }}
-        >
-            <Container maxWidth="lg" sx={{ px: { xs: 1, sm: 2 } }}>
-                {/* 标题卡片 */}
-                <HeaderCard
-                    appName={appName}
-                    firstUsedAt={firstUsedAt}
-                    expiryDays={data.expiryDays}
-                    isExpired={data.isExpired}
-                    rawMessage={data.rawMessage}
-                />
-
-                {/* 帮助信息卡片 */}
-                <HelpInfoCard />
-
-                {/* 主要内容卡片 */}
-                <MessageContent
-                    phone={phone}
-                    displayContent={displayContent}
-                    verificationCode={verificationCode}
-                    copyStatus={copyStatus}
-                    onCopy={handleCopy}
-                    codeLoading={codeLoading}
-                    isMobile={isMobile}
-                />
-
-                {/* 广告信息 */}
-                <AdvertisementSection cardKey={searchParams.get('cardKey')} />
-            </Container>
-
-            {/* 验证码弹窗 */}
-            <CodeDialog
-                open={codeDialogOpen}
-                onClose={() => setCodeDialogOpen(false)}
-                code={lastCode}
-            />
-        </Box>
+        <section className="page page-narrow page-stack">
+            <HeaderCard appName={appName} firstUsedAt={firstUsedAt} expiryDays={data.expiryDays}
+                isExpired={data.isExpired} rawMessage={data.rawMessage} />
+            <MessageContent phone={phone} displayContent={displayContent} verificationCode={verificationCode}
+                copyStatus={copyStatus} onCopy={handleCopy} codeLoading={codeLoading} />
+            <HelpInfoCard />
+            <Footer cardKey={searchParams.get('cardKey')} />
+            <CodeDialog open={codeDialogOpen} onClose={() => setCodeDialogOpen(false)} code={lastCode} />
+        </section>
     );
 }
 
 export default function ViewPage() {
     return (
-        <Box sx={{
-            height: '100%',
-            display: 'flex',
-            flexDirection: 'column',
-            bgcolor: 'grey.100'
-        }}>
-            <Box sx={{ flex: 1, overflow: 'auto' }}>
-                <Suspense fallback={<LoadingState isMobile={false} />}>
-                    <ViewPageContent />
-                </Suspense>
-            </Box>
-        </Box>
+        <Suspense fallback={<LoadingState />}>
+            <ViewPageContent />
+        </Suspense>
     );
-} 
+}

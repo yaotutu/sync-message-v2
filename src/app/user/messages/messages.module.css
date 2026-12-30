@@ -1,0 +1,43 @@
+.inbox {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  width: min(100%, 64rem);
+  margin-inline: auto;
+  padding: 1.5rem 1rem;
+}
+
+.header,
+.search,
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.header {
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.header h1 {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+
+.header a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.search input {
+  flex: 1 1 15rem;
+  min-width: 0;
+}
+
+.content {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}

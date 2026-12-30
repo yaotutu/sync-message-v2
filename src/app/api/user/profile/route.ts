@@ -17,7 +17,7 @@ export async function GET(request: NextRequest) {
             );
         }
 
-        const validateResult = await validateUser(username, password);
+        const validateResult = await validateUser(username, password, { throwOnError: true });
         if (!validateResult.success) {
             return NextResponse.json(validateResult, { status: 401 });
         }
@@ -102,4 +102,4 @@ export async function PATCH(request: NextRequest) {
             { status: 500 }
         );
     }
-} 
+}

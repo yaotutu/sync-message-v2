@@ -1,23 +1,5 @@
-import { Box, Typography } from '@mui/material';
+import { Card, Empty } from 'antd';
 
-/**
- * 空状态组件
- */
 export default function EmptyState() {
-    return (
-        <Box
-            sx={{
-                height: '100%',
-                bgcolor: 'grey.100',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                p: 2
-            }}
-        >
-            <Typography variant="body1" color="textSecondary" align="center">
-                暂无数据
-            </Typography>
-        </Box>
-    );
-} 
+  return <div className="page page-narrow"><Card><Empty description="暂无消息" /></Card></div>;
+}

@@ -1,26 +1,9 @@
-import { useState, useEffect } from 'react';
-import {
-    Dialog,
-    DialogTitle,
-    DialogContent,
-    DialogActions,
-    Button,
-    Typography,
-    Box,
-    Paper,
-    IconButton,
-    Snackbar,
-    Alert,
-    Chip,
-    CircularProgress,
-    Accordion,
-    AccordionSummary,
-    AccordionDetails,
-    Divider
-} from '@mui/material';
-import { ContentCopy, Close, ExpandMore, Download } from '@mui/icons-material';
-import { copyToClipboard } from '@/lib/utils/clipboard';
+'use client';
+
+import { useEffect, useState } from 'react';
+import { Alert, Button, Descriptions, Flex, Modal, Spin } from 'antd';
 import { userApi } from '@/lib/utils/api-client';
+import { copyToClipboard } from '@/lib/utils/clipboard';
 
 export default function ConfigDialog({ open, onClose }) {
     const [showSuccess, setShowSuccess] = useState(false);
@@ -83,7 +66,7 @@ export default function ConfigDialog({ open, onClose }) {
     };
 
     // 复制单个字段
-    const handleCopyField = async (fieldName, fieldValue) => {
+    const handleCopyField = async (fieldValue) => {
         const success = await copyToClipboard(
             fieldValue,
             () => setShowSuccess(true),
@@ -113,310 +96,49 @@ export default function ConfigDialog({ open, onClose }) {
         document.body.removeChild(link);
     };
 
+    const copyableFields = [
+        ['username', configData?.config?.username],
+        ['webhookKey', configData?.config?.webhookKey],
+        ['smsContent', '{{MSG}}'],
+        ['sourceType', 'SMS'],
+        ['smsReceivedAt', '{{RECEIVE_TIME}}'],
+        ['timeFormat', 'iso'],
+        ['senderPhone', '{{CARD_SLOT}}'],
+    ];
+
     return (
-        <>
-            <Dialog
-                open={open}
-                onClose={onClose}
-                maxWidth="md"
-                fullWidth
-            >
-                <DialogTitle>
-                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <Typography variant="h6">短信转发器配置文件</Typography>
-                        <IconButton onClick={onClose} size="small">
-                            <Close />
-                        </IconButton>
-                    </Box>
-                </DialogTitle>
-
-                <DialogContent>
-                    {loading ? (
-                        <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', py: 4 }}>
-                            <CircularProgress />
-                        </Box>
-                    ) : error ? (
-                        <Box sx={{ py: 2 }}>
-                            <Alert severity="error">{error}</Alert>
-                        </Box>
-                    ) : configData ? (
-                        <>
-                            <Box sx={{ mb: 3 }}>
-                                <Typography variant="body2" color="textSecondary" sx={{ mb: 2 }}>
-                                    请按照以下步骤配置您的短信转发器：
-                                </Typography>
-
-                                {/* 短信转发器下载 - 第一步 */}
-                                <Paper
-                                    variant="outlined"
-                                    sx={{
-                                        p: 2,
-                                        backgroundColor: 'green.50',
-                                        borderColor: 'green.200',
-                                        mb: 2
-                                    }}
-                                >
-                                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
-                                        <Typography variant="subtitle2" color="success" sx={{ fontWeight: 'bold' }}>
-                                            第一步：下载短信转发器应用
-                                        </Typography>
-                                        <Button
-                                            variant="contained"
-                                            color="success"
-                                            size="small"
-                                            startIcon={<Download />}
-                                            onClick={handleDownloadApk}
-                                        >
-                                            下载APK
-                                        </Button>
-                                    </Box>
-                                    <Typography variant="body2" color="textSecondary" sx={{ mb: 1 }}>
-                                        如果您还没有安装短信转发器应用，请先下载并安装：
-                                    </Typography>
-                                    <Typography variant="body2" sx={{
-                                        fontFamily: 'monospace',
-                                        backgroundColor: 'background.paper',
-                                        p: 1,
-                                        borderRadius: 1,
-                                        border: '1px solid',
-                                        borderColor: 'divider',
-                                        fontSize: '0.875rem'
-                                    }}>
-                                        {getApkDownloadUrl()}
-                                    </Typography>
-                                    <Typography variant="caption" color="textSecondary" sx={{ mt: 1, display: 'block' }}>
-                                        安装说明：下载完成后，在Android设备上点击APK文件进行安装，需要允许&quot;未知来源&quot;应用安装权限
-                                    </Typography>
-                                </Paper>
-
-                                {/* Webhook Server信息 - 第二步 */}
-                                <Paper
-                                    variant="outlined"
-                                    sx={{
-                                        p: 2,
-                                        backgroundColor: 'blue.50',
-                                        borderColor: 'blue.200',
-                                        mb: 2
-                                    }}
-                                >
-                                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
-                                        <Typography variant="subtitle2" color="primary" sx={{ fontWeight: 'bold' }}>
-                                            第二步：配置Webhook Server
-                                        </Typography>
-                                        <IconButton
-                                            onClick={handleCopyWebhookUrl}
-                                            size="small"
-                                            title="复制Webhook地址"
-                                        >
-                                            <ContentCopy fontSize="small" />
-                                        </IconButton>
-                                    </Box>
-                                    <Typography variant="body2" sx={{
-                                        fontFamily: 'monospace',
-                                        backgroundColor: 'background.paper',
-                                        p: 1,
-                                        borderRadius: 1,
-                                        border: '1px solid',
-                                        borderColor: 'divider'
-                                    }}>
-                                        {getWebhookServerUrl()}
-                                    </Typography>
-                                </Paper>
-
-                                {/* 配置文件JSON - 第三步 */}
-                                <Paper
-                                    variant="outlined"
-                                    sx={{
-                                        p: 2,
-                                        backgroundColor: 'grey.50',
-                                        position: 'relative'
-                                    }}
-                                >
-                                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
-                                        <Typography variant="subtitle2" color="textSecondary">
-                                            第三步：复制配置文件到应用
-                                        </Typography>
-                                        <IconButton
-                                            onClick={handleCopyConfig}
-                                            size="small"
-                                            title="复制完整配置"
-                                        >
-                                            <ContentCopy fontSize="small" />
-                                        </IconButton>
-                                    </Box>
-                                    <Box
-                                        component="pre"
-                                        sx={{
-                                            fontSize: '0.875rem',
-                                            fontFamily: 'monospace',
-                                            whiteSpace: 'pre-wrap',
-                                            wordBreak: 'break-all',
-                                            margin: 0,
-                                            color: 'text.primary',
-                                            backgroundColor: 'background.paper',
-                                            p: 2,
-                                            borderRadius: 1,
-                                            border: '1px solid',
-                                            borderColor: 'divider'
-                                        }}
-                                    >
-                                        {configData.configJson}
-                                    </Box>
-                                </Paper>
-                            </Box>
-
-                            {/* 配置字段说明 - 默认折叠 */}
-                            <Accordion>
-                                <AccordionSummary
-                                    expandIcon={<ExpandMore />}
-                                    aria-controls="config-fields-content"
-                                    id="config-fields-header"
-                                >
-                                    <Typography variant="h6">配置字段说明</Typography>
-                                </AccordionSummary>
-                                <AccordionDetails>
-                                    <Box sx={{ display: 'grid', gap: 2 }}>
-                                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                                            <Chip label="username" size="small" color="primary" />
-                                            <Typography variant="body2" sx={{ flex: 1 }}>
-                                                您的用户名，用于身份识别
-                                            </Typography>
-                                            <IconButton
-                                                onClick={() => handleCopyField('username', configData.config.username)}
-                                                size="small"
-                                                title="复制用户名"
-                                            >
-                                                <ContentCopy fontSize="small" />
-                                            </IconButton>
-                                        </Box>
-
-                                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                                            <Chip label="webhookKey" size="small" color="secondary" />
-                                            <Typography variant="body2" sx={{ flex: 1 }}>
-                                                Webhook密钥，用于安全验证
-                                            </Typography>
-                                            <IconButton
-                                                onClick={() => handleCopyField('webhookKey', configData.config.webhookKey)}
-                                                size="small"
-                                                title="复制Webhook密钥"
-                                            >
-                                                <ContentCopy fontSize="small" />
-                                            </IconButton>
-                                        </Box>
-
-                                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                                            <Chip label="smsContent" size="small" color="info" />
-                                            <Typography variant="body2" sx={{ flex: 1 }}>
-                                                短信内容模板，{'{{MSG}}'} 将被替换为实际短信内容
-                                            </Typography>
-                                            <IconButton
-                                                onClick={() => handleCopyField('smsContent', '{{MSG}}')}
-                                                size="small"
-                                                title="复制短信内容模板"
-                                            >
-                                                <ContentCopy fontSize="small" />
-                                            </IconButton>
-                                        </Box>
-
-                                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                                            <Chip label="sourceType" size="small" color="warning" />
-                                            <Typography variant="body2" sx={{ flex: 1 }}>
-                                                消息来源类型，固定为 SMS
-                                            </Typography>
-                                            <IconButton
-                                                onClick={() => handleCopyField('sourceType', 'SMS')}
-                                                size="small"
-                                                title="复制来源类型"
-                                            >
-                                                <ContentCopy fontSize="small" />
-                                            </IconButton>
-                                        </Box>
-
-                                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                                            <Chip label="smsReceivedAt" size="small" color="success" />
-                                            <Typography variant="body2" sx={{ flex: 1 }}>
-                                                短信接收时间模板，{'{{RECEIVE_TIME}}'} 将被替换为实际时间
-                                            </Typography>
-                                            <IconButton
-                                                onClick={() => handleCopyField('smsReceivedAt', '{{RECEIVE_TIME}}')}
-                                                size="small"
-                                                title="复制时间模板"
-                                            >
-                                                <ContentCopy fontSize="small" />
-                                            </IconButton>
-                                        </Box>
-
-                                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                                            <Chip label="timeFormat" size="small" color="default" />
-                                            <Typography variant="body2" sx={{ flex: 1 }}>
-                                                时间格式，iso 表示 ISO 8601 格式
-                                            </Typography>
-                                            <IconButton
-                                                onClick={() => handleCopyField('timeFormat', 'iso')}
-                                                size="small"
-                                                title="复制时间格式"
-                                            >
-                                                <ContentCopy fontSize="small" />
-                                            </IconButton>
-                                        </Box>
-
-                                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                                            <Chip label="senderPhone" size="small" color="error" />
-                                            <Typography variant="body2" sx={{ flex: 1 }}>
-                                                发送者手机号模板，{'{{CARD_SLOT}}'} 将被替换为实际卡槽号
-                                            </Typography>
-                                            <IconButton
-                                                onClick={() => handleCopyField('senderPhone', '{{CARD_SLOT}}')}
-                                                size="small"
-                                                title="复制手机号模板"
-                                            >
-                                                <ContentCopy fontSize="small" />
-                                            </IconButton>
-                                        </Box>
-                                    </Box>
-                                </AccordionDetails>
-                            </Accordion>
-                        </>
-                    ) : null}
-                </DialogContent>
-
-                <DialogActions>
-                    <Button onClick={onClose}>关闭</Button>
+        <Modal open={open} title="短信转发器配置" width={680} onCancel={onClose}
+            footer={<Button onClick={onClose}>关闭</Button>}>
+            <Spin spinning={loading}>
+                <div className="page-stack">
+                    {error && <Alert type="error" showIcon title={error} />}
+                    {showSuccess && <Alert type="success" showIcon title="配置已复制到剪贴板" closable={{ onClose: () => setShowSuccess(false) }} />}
+                    {showError && <Alert type="error" showIcon title="复制失败，请手动复制" closable={{ onClose: () => setShowError(false) }} />}
+                    <Flex gap="small" wrap>
+                        <Button onClick={handleDownloadApk}>下载 APK</Button>
+                        <Button onClick={handleCopyWebhookUrl}>复制 Webhook 地址</Button>
+                        <Button type="primary" onClick={handleCopyConfig} disabled={!configData?.configJson}>复制配置</Button>
+                    </Flex>
+                    <Descriptions column={1} size="small" items={[{
+                        key: 'server', label: 'Webhook 地址', children: <span className="wrap-text">{getWebhookServerUrl()}</span>,
+                    }]} />
                     {configData && (
-                        <Button
-                            onClick={handleCopyConfig}
-                            variant="contained"
-                            startIcon={<ContentCopy />}
-                        >
-                            一键复制配置
-                        </Button>
+                        <>
+                            <pre className="code-block">{configData.configJson}</pre>
+                            <Descriptions bordered size="small" column={1} items={copyableFields.map(([field, value]) => ({
+                                key: field,
+                                label: field,
+                                children: (
+                                    <Flex align="center" gap="small" wrap>
+                                        <code className="wrap-text">{value}</code>
+                                        <Button size="small" onClick={() => handleCopyField(value)} disabled={!value}>复制</Button>
+                                    </Flex>
+                                ),
+                            }))} />
+                        </>
                     )}
-                </DialogActions>
-            </Dialog>
-
-            {/* 成功提示 */}
-            <Snackbar
-                open={showSuccess}
-                autoHideDuration={3000}
-                onClose={() => setShowSuccess(false)}
-                anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
-            >
-                <Alert severity="success" onClose={() => setShowSuccess(false)}>
-                    配置已复制到剪贴板
-                </Alert>
-            </Snackbar>
-
-            {/* 错误提示 */}
-            <Snackbar
-                open={showError}
-                autoHideDuration={3000}
-                onClose={() => setShowError(false)}
-                anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
-            >
-                <Alert severity="error" onClose={() => setShowError(false)}>
-                    复制失败，请手动复制
-                </Alert>
-            </Snackbar>
-        </>
+                </div>
+            </Spin>
+        </Modal>
     );
-} 
+}

@@ -1,32 +1,11 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { Alert, Button, Card, Empty, Flex, Input, Spin } from 'antd';
+import ConfirmDialog from '@/components/ConfirmDialog';
 import { userApi } from '@/lib/utils/api-client';
 import { copyToClipboard } from '@/lib/utils/clipboard';
-import {
-  Box,
-  Button,
-  Typography,
-  Paper,
-  TextField,
-  IconButton,
-  CircularProgress,
-  Snackbar,
-  Alert,
-  Stack,
-  Divider,
-  Tooltip,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  DialogContentText,
-} from '@mui/material';
-import AddIcon from '@mui/icons-material/Add';
-import DeleteIcon from '@mui/icons-material/Delete';
-import ContentCopyIcon from '@mui/icons-material/ContentCopy';
-import RefreshIcon from '@mui/icons-material/Refresh';
 
 export default function EmailsPage() {
   const [emails, setEmails] = useState([]);
@@ -160,141 +139,48 @@ export default function EmailsPage() {
   };
 
   return (
-    <Box sx={{ p: 3 }}>
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
-        <Typography variant="h4" gutterBottom>
-          邮箱绑定
-        </Typography>
-        <Button
-          variant="contained"
-          color="secondary"
-          onClick={() => router.push('/user')}
-          sx={{
-            backgroundColor: '#6b7280',
-            '&:hover': {
-              backgroundColor: '#4b5563'
-            }
-          }}
-        >
-          返回用户中心
-        </Button>
-      </Box>
-
-      {/* 添加邮箱表单 */}
-      <Paper sx={{ p: 3, mb: 3 }}>
-        <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
-          <TextField
-            label="新邮箱地址"
-            variant="outlined"
-            fullWidth
-            value={newEmail}
-            onChange={(e) => setNewEmail(e.target.value)}
-            disabled={isLoading}
-          />
-          <Button
-            variant="contained"
-            startIcon={<AddIcon />}
-            onClick={addEmail}
-            disabled={isLoading || !newEmail.trim()}
-          >
-            添加
-          </Button>
-        </Stack>
-      </Paper>
-
-      {/* 邮箱列表 */}
-      <Paper sx={{ p: 3 }}>
-        <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-          <Typography variant="h6">已绑定邮箱</Typography>
-          <Stack direction="row" spacing={1}>
-            <Tooltip title="刷新">
-              <IconButton onClick={loadEmails} disabled={isLoading}>
-                <RefreshIcon />
-              </IconButton>
-            </Tooltip>
-            <Tooltip title="复制所有邮箱">
-              <IconButton onClick={copyAllEmails} disabled={isLoading || emails.length === 0}>
-                <ContentCopyIcon />
-              </IconButton>
-            </Tooltip>
-          </Stack>
-        </Stack>
-
-        {isLoading && emails.length === 0 ? (
-          <Box sx={{ display: 'flex', justifyContent: 'center', p: 3 }}>
-            <CircularProgress />
-          </Box>
-        ) : emails.length === 0 ? (
-          <Typography variant="body1" color="textSecondary" sx={{ textAlign: 'center', p: 3 }}>
-            暂无绑定邮箱，请添加
-          </Typography>
-        ) : (
-          <Stack spacing={1}>
-            {emails.map((email) => (
-              <Paper key={email} variant="outlined" sx={{ p: 2 }}>
-                <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
-                  <Typography>{email}</Typography>
-                  <IconButton 
-                    color="error" 
-                    onClick={() => deleteEmail(email)}
-                    disabled={isLoading}
-                  >
-                    <DeleteIcon />
-                  </IconButton>
-                </Stack>
-              </Paper>
-            ))}
-          </Stack>
-        )}
-      </Paper>
-
-      {/* 成功提示 */}
-      <Snackbar
-        open={!!success}
-        autoHideDuration={3000}
-        onClose={handleSuccessClose}
-        anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
-      >
-        <Alert onClose={handleSuccessClose} severity="success" sx={{ width: '100%' }}>
-          {success}
-        </Alert>
-      </Snackbar>
-
-      {/* 错误提示 */}
-      <Snackbar
-        open={!!error}
-        autoHideDuration={3000}
-        onClose={handleErrorClose}
-        anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
-      >
-        <Alert onClose={handleErrorClose} severity="error" sx={{ width: '100%' }}>
-          {error}
-        </Alert>
-      </Snackbar>
-
-      {/* 确认对话框 */}
-      <Dialog
+    <section className="page page-narrow page-stack">
+      <Flex align="center" justify="space-between" gap="small" wrap>
+        <h1 className="page-heading">邮箱绑定</h1>
+        <Button onClick={() => router.push('/user')}>返回用户中心</Button>
+      </Flex>
+      {error && <Alert showIcon type="error" title={error} closable={{ onClose: handleErrorClose }} />}
+      {success && <Alert showIcon type="success" title={success} closable={{ onClose: handleSuccessClose }} />}
+      <Card title="添加邮箱">
+        <form className="page-stack" onSubmit={(event) => { event.preventDefault(); void addEmail(); }}>
+          <label className="field">
+            新邮箱地址
+            <Input value={newEmail} onChange={(event) => setNewEmail(event.target.value)} disabled={isLoading} />
+          </label>
+          <div><Button type="primary" htmlType="submit" disabled={isLoading}>添加</Button></div>
+        </form>
+      </Card>
+      <Card title="已绑定邮箱" extra={
+        <Flex gap="small" wrap>
+          <Button onClick={loadEmails} disabled={isLoading}>刷新</Button>
+          <Button onClick={copyAllEmails} disabled={isLoading || !emails.length}>复制全部</Button>
+        </Flex>
+      }>
+        <Spin spinning={isLoading}>
+          {emails.length ? (
+            <div className="page-stack">
+              {emails.map((email) => (
+                <Flex key={email} align="center" justify="space-between" gap="small" wrap>
+                  <span className="wrap-text">{email}</span>
+                  <Button danger onClick={() => deleteEmail(email)} disabled={isLoading}>删除</Button>
+                </Flex>
+              ))}
+            </div>
+          ) : <Empty description="暂无绑定邮箱，请添加" />}
+        </Spin>
+      </Card>
+      <ConfirmDialog
         open={confirmDialog.open}
-        onClose={closeConfirmDialog}
-      >
-        <DialogTitle>{confirmDialog.title}</DialogTitle>
-        <DialogContent>
-          <DialogContentText>{confirmDialog.message}</DialogContentText>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={closeConfirmDialog}>取消</Button>
-          <Button 
-            onClick={() => {
-              confirmDialog.onConfirm();
-              closeConfirmDialog();
-            }}
-            color="error"
-            autoFocus
-          >
-            确认
-          </Button>
-        </DialogActions>
-      </Dialog>
-    </Box>
+        title={confirmDialog.title}
+        content={confirmDialog.message}
+        onConfirm={async () => { closeConfirmDialog(); await confirmDialog.onConfirm?.(); }}
+        onCancel={closeConfirmDialog}
+      />
+    </section>
   );
 }

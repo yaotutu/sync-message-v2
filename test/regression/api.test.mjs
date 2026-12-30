@@ -65,6 +65,64 @@ test('API regression suite with a migrated SQLite database', { timeout: 180_000 
     assert.equal(await db.user.findUnique({ where: { username } }), null);
   });
 
+  await t.test('card footer follows the owner tier and separates platform and merchant permissions', async () => {
+    const admin = await createUser(db, 'footer-admin', { isAdmin: true });
+    const owner = await createUser(db, 'footer-owner');
+    const other = await createUser(db, 'footer-other', { isPaid: true });
+    const platformPath = '/api/admin/footer-settings';
+    const merchantPath = '/api/user/footer-settings';
+    const platform = { enabled: true, content: '平台广告' };
+    const custom = { enabled: true, content: '商家售后联系信息' };
+    const write = (path, user, body, status = 200) => api(path, { method: 'PATCH', headers: user.headers, body, status });
+    const card = await createCard(api, owner, { appName: '底部规则校验', phone: '13900000082' });
+    const otherCard = await createCard(api, other, { appName: '独立卡密', phone: '13900000083' });
+    const footer = async (link) => (await api(`/api/public/user-ads-setting?cardKey=${link.cardKey}`)).data.footerContent;
+
+    await api(platformPath, { status: 401 });
+    await api(merchantPath, { status: 401 });
+    await api('/api/public/user-ads-setting', { status: 400 });
+    await api('/api/public/user-ads-setting?cardKey=nonexistent', { status: 404 });
+    assert.equal(await footer(card), null);
+    await api(platformPath, { headers: owner.headers, status: 401 });
+    await write(platformPath, owner, platform, 401);
+    await write('/api/admin/users/footer-owner', owner, { isPaid: true }, 401);
+    await write('/api/admin/users/footer-owner', admin, { isPaid: 'true' }, 400);
+    await write(platformPath, admin, { enabled: true, content: ' ' }, 400);
+    await write(platformPath, admin, platform);
+    assert.equal(await footer(card), platform.content);
+    assert.equal(await footer(otherCard), null);
+    await api(merchantPath, { headers: owner.headers, status: 403 });
+    await write(merchantPath, owner, custom, 403);
+    await write(merchantPath, admin, custom, 403);
+    await write('/api/user/profile', owner, { isPaid: true }, 400);
+
+    await write('/api/admin/users/footer-owner', admin, { isPaid: true });
+    const upgraded = await api(merchantPath, { headers: owner.headers });
+    assert.deepEqual(upgraded.data, { enabled: false, content: '' });
+    assert.equal(await footer(card), null);
+
+    await write(merchantPath, other, { ...custom, username: owner.username }, 400);
+    await write(merchantPath, owner, { enabled: true, content: 'a'.repeat(501) }, 400);
+    await write(merchantPath, owner, custom);
+    assert.equal(await footer(card), custom.content);
+    assert.equal(await footer(otherCard), null);
+
+    await write(merchantPath, owner, { ...custom, enabled: false });
+    assert.deepEqual((await api(merchantPath, { headers: owner.headers })).data, { ...custom, enabled: false });
+    assert.equal(await footer(card), null);
+    await write(merchantPath, owner, custom);
+
+    await write('/api/admin/users/footer-owner', admin, { isPaid: false });
+    assert.equal(await footer(card), platform.content);
+    await write('/api/admin/users/footer-owner', admin, { isPaid: true });
+    assert.equal(await footer(card), null);
+    assert.deepEqual((await api(merchantPath, { headers: owner.headers })).data, { ...custom, enabled: false });
+
+    await write('/api/admin/users/footer-owner', admin, { isPaid: false });
+    await write(platformPath, admin, { ...platform, enabled: false });
+    assert.equal(await footer(card), null);
+  });
+
   await t.test('template visibility, permissions and rule editing', async () => {
     const owner = await createUser(db, 'template-owner', { canManageTemplates: true });
     const reader = await createUser(db, 'template-reader');

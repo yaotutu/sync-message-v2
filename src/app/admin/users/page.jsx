@@ -1,56 +1,12 @@
 'use client';
 
-import ConfirmDialog from '@/components/ConfirmDialog';
-
 import { useState, useEffect, useCallback } from 'react';
-import { isAccountActive, formatExpiryDate } from '@/lib/utils/account';
 import { useRouter } from 'next/navigation';
+import { Alert, Button, Card, Flex, Input, Switch, Table, Tag } from 'antd';
+import ConfirmDialog from '@/components/ConfirmDialog';
+import { isAccountActive, formatExpiryDate } from '@/lib/utils/account';
 import { userApi } from '@/lib/utils/api-client';
 import { copyToClipboard } from '@/lib/utils/clipboard';
-
-// Material UI imports
-import {
-  Box,
-  Container,
-  Paper,
-  Typography,
-  Button,
-  TextField,
-  Table,
-  TableHead,
-  TableBody,
-  TableRow,
-  TableCell,
-  CircularProgress,
-  Alert,
-  IconButton,
-  Switch,
-  FormControlLabel,
-  Tooltip
-} from '@mui/material';
-import {
-  ArrowBack as ArrowBackIcon,
-  Refresh as RefreshIcon,
-  ContentCopy as ContentCopyIcon,
-  Delete as DeleteIcon,
-  Edit as EditIcon,
-  Check as CheckIcon,
-  Close as CloseIcon
-} from '@mui/icons-material';
-
-/**
- * @typedef {Object} User
- * @property {number} id
- * @property {string} username
- * @property {string} webhookKey
- * @property {string} createdAt
- * @property {boolean} canManageTemplates
- * @property {string|null} expiryDate
- * @property {boolean} isAdmin
- * @property {string[]} cardLinkTags
- * @property {boolean} showFooter
- * @property {boolean} showAds
- */
 
 export default function UsersPage() {
   const router = useRouter();
@@ -66,8 +22,6 @@ export default function UsersPage() {
 
   // 直接读取公共环境变量
   const showExpirationColumns = process.env.NEXT_PUBLIC_USER_EXPIRATION_ENABLED === 'true';
-  const showFooterColumns = process.env.NEXT_PUBLIC_USER_SHOW_FOOTER_ENABLED === 'true';
-  const showAdsColumns = process.env.NEXT_PUBLIC_USER_SHOW_ADS_ENABLED === 'true';
 
   useEffect(() => {
     loadUsers();
@@ -109,8 +63,6 @@ export default function UsersPage() {
         username: newUsername.trim(),
         password: newPassword.trim(),
         canManageTemplates: false, // 新用户默认没有模板管理权限
-        showFooter: true, // 新用户默认显示底部
-        showAds: true, // 新用户默认显示广告
       });
 
       if (data.success) {
@@ -186,45 +138,16 @@ export default function UsersPage() {
     }
   };
 
-  const toggleShowFooter = async (username, currentValue) => {
+  const setPaidStatus = async (username, isPaid) => {
     setLoading(true);
     setError('');
 
     try {
-      const data = await userApi.patch(`/api/admin/users/${username}`, {
-        showFooter: !currentValue,
-      });
-
-      if (data.success) {
-        loadUsers();
-      } else {
-        setError(data.message || '更新显示底部设置失败');
-      }
-    } catch (err) {
-      console.error('更新显示底部设置错误:', err);
-      setError('更新显示底部设置失败，请检查网络连接');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const toggleShowAds = async (username, currentValue) => {
-    setLoading(true);
-    setError('');
-
-    try {
-      const data = await userApi.patch(`/api/admin/users/${username}`, {
-        showAds: !currentValue,
-      });
-
-      if (data.success) {
-        loadUsers();
-      } else {
-        setError(data.message || '更新显示广告设置失败');
-      }
-    } catch (err) {
-      console.error('更新显示广告设置错误:', err);
-      setError('更新显示广告设置失败，请检查网络连接');
+      const result = await userApi.patch(`/api/admin/users/${encodeURIComponent(username)}`, { isPaid });
+      if (result.success) await loadUsers();
+      else setError(result.message || '更新付费状态失败');
+    } catch {
+      setError('更新付费状态失败，请检查网络连接');
     } finally {
       setLoading(false);
     }
@@ -276,256 +199,91 @@ export default function UsersPage() {
     }, 2000);
   };
 
-  return (
-    <Container maxWidth="xl" sx={{ py: 4 }}>
-      <Paper sx={{ p: 3 }}>
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
-          <Typography variant="h4" component="h1">
-            用户管理
-          </Typography>
-          <Box sx={{ display: 'flex', gap: 1 }}>
-            <Button
-              variant="outlined"
-              startIcon={<ArrowBackIcon />}
-              onClick={() => router.push('/admin')}
-            >
-              返回
-            </Button>
-            <Button
-              variant="contained"
-              startIcon={<RefreshIcon />}
-              onClick={loadUsers}
-              disabled={loading}
-            >
-              刷新
-            </Button>
-          </Box>
-        </Box>
+  function permissionColumn(title, field, toggle) {
+    return {
+      title,
+      key: field,
+      render: (_, user) => (
+        <Switch checked={!!user[field]} checkedChildren="已启用" unCheckedChildren="已禁用"
+          aria-label={user[field] ? '已启用' : '已禁用'}
+          onChange={() => toggle(user.username, user[field])} disabled={loading} />
+      ),
+    };
+  }
 
-        {error && (
-          <Alert severity={error.includes('复制') ? 'success' : 'error'} sx={{ mb: 3 }}>
-            {error}
-          </Alert>
-        )}
-
-        <Paper variant="outlined" sx={{ p: 3, mb: 4 }}>
-          <Typography variant="h6" component="h2" gutterBottom>
-            添加新用户
-          </Typography>
-          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' }, gap: 2 }}>
-            <TextField
-              label="用户名"
-              value={newUsername}
-              onChange={(e) => setNewUsername(e.target.value)}
-              disabled={loading}
-              fullWidth
-            />
-            <TextField
-              label="密码"
-              type="password"
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              disabled={loading}
-              fullWidth
-            />
-            <Button
-              variant="contained"
-              color="success"
-              onClick={addUser}
-              disabled={loading}
-              fullWidth
-              sx={{ height: '56px' }}
-            >
-              {loading ? '添加中...' : '添加用户'}
-            </Button>
-          </Box>
-        </Paper>
-
-        {loading ? (
-          <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
-            <CircularProgress />
-          </Box>
+  const columns = [
+    { title: '用户名', dataIndex: 'username' },
+    {
+      title: 'Webhook 密钥',
+      dataIndex: 'webhookKey',
+      render: (key) => (
+        <Flex align="center" gap="small" wrap>
+          <code className="wrap-text">{key}</code>
+          <Button size="small" onClick={() => copyWebhookKey(key)}>复制</Button>
+        </Flex>
+      ),
+    },
+    permissionColumn('模板管理', 'canManageTemplates', toggleTemplatePermission),
+    {
+      title: '账号权益',
+      key: 'isPaid',
+      render: (_, user) => user.isAdmin ? '超级管理员' : (
+        <Switch aria-label="付费账号" checked={user.isPaid} checkedChildren="付费" unCheckedChildren="免费"
+          disabled={loading} onChange={(checked) => setPaidStatus(user.username, checked)} />
+      ),
+    },
+    ...(showExpirationColumns ? [
+      {
+        title: '账号状态',
+        key: 'active',
+        render: (_, user) => {
+          const active = isAccountActive(user.expiryDate);
+          return <Tag color={active ? 'success' : 'error'}>{active ? '有效' : '无效'}</Tag>;
+        },
+      },
+      {
+        title: '有效期',
+        key: 'expiry',
+        render: (_, user) => editingExpiry === user.username ? (
+          <Flex gap="small" wrap>
+            <Input aria-label="有效期" value={expiryInput} placeholder="YYYYMMDD" onChange={(event) => setExpiryInput(event.target.value)} />
+            <Button size="small" type="primary" onClick={() => saveExpiry(user.username)}>保存</Button>
+            <Button size="small" onClick={() => { setEditingExpiry(''); setExpiryInput(''); }}>取消</Button>
+          </Flex>
         ) : (
-          <Box>
-            <Typography variant="h6" component="h2" gutterBottom>
-              用户列表
-            </Typography>
-            {users.length === 0 ? (
-              <Typography variant="body1" sx={{ textAlign: 'center', py: 4 }}>
-                暂无用户，请添加用户
-              </Typography>
-            ) : (
-              <Table>
-                <TableHead>
-                  <TableRow>
-                    <TableCell>用户名</TableCell>
-                    <TableCell>Webhook密钥</TableCell>
-                    <TableCell>模板管理</TableCell>
-                    {showFooterColumns && <TableCell>显示底部</TableCell>}
-                    {showAdsColumns && <TableCell>显示广告</TableCell>}
-                    {showExpirationColumns && <TableCell>账号状态</TableCell>}
-                    {showExpirationColumns && <TableCell>有效期</TableCell>}
-                    <TableCell>创建时间</TableCell>
-                    <TableCell align="right">操作</TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {users.map((user) => (
-                    <TableRow key={user.id} hover>
-                      <TableCell>{user.username}</TableCell>
-                      <TableCell>
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                          <Typography variant="body2" sx={{ fontFamily: 'monospace' }}>
-                            {user.webhookKey}
-                          </Typography>
-                          <Tooltip title="复制">
-                            <IconButton
-                              size="small"
-                              onClick={() => copyWebhookKey(user.webhookKey)}
-                            >
-                              <ContentCopyIcon fontSize="small" />
-                            </IconButton>
-                          </Tooltip>
-                        </Box>
-                      </TableCell>
-                      <TableCell>
-                        <FormControlLabel
-                          control={
-                            <Switch
-                              checked={user.canManageTemplates}
-                              onChange={() =>
-                                toggleTemplatePermission(
-                                  user.username,
-                                  user.canManageTemplates
-                                )
-                              }
-                              disabled={loading}
-                            />
-                          }
-                          label={user.canManageTemplates ? '已启用' : '已禁用'}
-                        />
-                      </TableCell>
-                      {showFooterColumns && (
-                        <TableCell>
-                          <FormControlLabel
-                            control={
-                              <Switch
-                                checked={user.showFooter}
-                                onChange={() =>
-                                  toggleShowFooter(
-                                    user.username,
-                                    user.showFooter
-                                  )
-                                }
-                                disabled={loading}
-                              />
-                            }
-                            label={user.showFooter ? '已启用' : '已禁用'}
-                          />
-                        </TableCell>
-                      )}
-                      {showAdsColumns && (
-                        <TableCell>
-                          <FormControlLabel
-                            control={
-                              <Switch
-                                checked={user.showAds}
-                                onChange={() =>
-                                  toggleShowAds(
-                                    user.username,
-                                    user.showAds
-                                  )
-                                }
-                                disabled={loading}
-                              />
-                            }
-                            label={user.showAds ? '已启用' : '已禁用'}
-                          />
-                        </TableCell>
-                      )}
-                      {showExpirationColumns && (
-                        <TableCell>
-                          <Typography
-                            color={isAccountActive(user.expiryDate) ? 'success.main' : 'error.main'}
-                          >
-                            {isAccountActive(user.expiryDate) ? '有效' : '无效'}
-                          </Typography>
-                        </TableCell>
-                      )}
-                      {showExpirationColumns && (
-                        <TableCell>
-                          {editingExpiry === user.username ? (
-                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                              <TextField
-                                size="small"
-                                value={expiryInput}
-                                onChange={(e) => setExpiryInput(e.target.value)}
-                                placeholder="YYYYMMDD"
-                                sx={{ width: '120px' }}
-                              />
-                              <IconButton
-                                size="small"
-                                color="primary"
-                                onClick={() => saveExpiry(user.username)}
-                              >
-                                <CheckIcon fontSize="small" />
-                              </IconButton>
-                              <IconButton
-                                size="small"
-                                onClick={() => {
-                                  setEditingExpiry('');
-                                  setExpiryInput('');
-                                }}
-                              >
-                                <CloseIcon fontSize="small" />
-                              </IconButton>
-                            </Box>
-                          ) : (
-                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                              <Typography>{formatExpiryDate(user.expiryDate)}</Typography>
-                              <IconButton
-                                size="small"
-                                onClick={() => {
-                                  setEditingExpiry(user.username);
-                                  setExpiryInput(user.expiryDate || '');
-                                }}
-                              >
-                                <EditIcon fontSize="small" />
-                              </IconButton>
-                            </Box>
-                          )}
-                        </TableCell>
-                      )}
-                      <TableCell>
-                        {new Date(user.createdAt).toLocaleString()}
-                      </TableCell>
-                      <TableCell align="right">
-                        <Tooltip title="删除">
-                          <IconButton
-                            color="error"
-                            onClick={() => handleDeleteClick(user.username)}
-                          >
-                            <DeleteIcon fontSize="small" />
-                          </IconButton>
-                        </Tooltip>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            )}
-          </Box>
-        )}
-      </Paper>
+          <Flex align="center" gap="small" wrap>
+            <span>{formatExpiryDate(user.expiryDate)}</span>
+            <Button size="small" onClick={() => { setEditingExpiry(user.username); setExpiryInput(user.expiryDate || ''); }}>编辑</Button>
+          </Flex>
+        ),
+      },
+    ] : []),
+    { title: '创建时间', dataIndex: 'createdAt', render: (value) => new Date(value).toLocaleString() },
+    { title: '操作', key: 'actions', render: (_, user) => <Button size="small" danger onClick={() => handleDeleteClick(user.username)}>删除</Button> },
+  ];
 
-      {/* 删除确认对话框 */}
-      <ConfirmDialog
-        open={deleteDialogOpen}
-        title="确认删除"
-        content={`确定要删除用户 ${userToDelete} 吗？`}
-        onConfirm={deleteUser}
-        onCancel={() => setDeleteDialogOpen(false)}
-      />
-    </Container>
+  return (
+    <section className="page page-stack">
+      <Flex align="center" justify="space-between" gap="small" wrap>
+        <h1 className="page-heading">用户管理</h1>
+        <Flex gap="small"><Button onClick={() => router.push('/admin')}>返回</Button><Button onClick={loadUsers} disabled={loading}>刷新</Button></Flex>
+      </Flex>
+      {error && <Alert showIcon type={error.includes('已复制') ? 'success' : 'error'} title={error} />}
+      <Card title="添加新用户">
+        <form className="page-stack" onSubmit={(event) => { event.preventDefault(); void addUser(); }}>
+          <div className="nav-grid">
+            <label className="field">用户名<Input value={newUsername} onChange={(event) => setNewUsername(event.target.value)} disabled={loading} /></label>
+            <label className="field">密码<Input.Password value={newPassword} onChange={(event) => setNewPassword(event.target.value)} disabled={loading} /></label>
+          </div>
+          <div><Button type="primary" htmlType="submit" disabled={loading}>添加用户</Button></div>
+        </form>
+      </Card>
+      <Card title="用户列表">
+        <Table rowKey="id" columns={columns} dataSource={users} loading={loading} pagination={false}
+          scroll={{ x: 760 }} locale={{ emptyText: '暂无用户，请添加用户' }} />
+      </Card>
+      <ConfirmDialog open={deleteDialogOpen} title="确认删除" content={`确定要删除用户 ${userToDelete} 吗？`}
+        onConfirm={deleteUser} onCancel={() => setDeleteDialogOpen(false)} />
+    </section>
   );
 }

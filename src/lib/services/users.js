@@ -106,7 +106,7 @@ async function getAllUsers() {
   }
 }
 
-async function validateUser(username, password) {
+async function validateUser(username, password, { throwOnError = false } = {}) {
   try {
     const user = await validateUserDb(username, password);
     if (!user) {
@@ -114,6 +114,7 @@ async function validateUser(username, password) {
     }
     return { success: true, data: user };
   } catch (error) {
+    if (throwOnError) throw error;
     console.error('验证用户失败:', error);
     return { success: false, message: '验证用户失败，请稍后重试' };
   }
@@ -156,6 +157,14 @@ async function updateUser(username, updates) {
     }
 
     // 管理员控制的字段验证
+    if ('isPaid' in updates) {
+      if (typeof updates.isPaid !== 'boolean') {
+        return { success: false, message: '付费状态必须是布尔值' };
+      }
+      validUpdates.isPaid = updates.isPaid;
+      if (!updates.isPaid) validUpdates.footerEnabled = false;
+    }
+
     if ('showFooter' in updates) {
       if (typeof updates.showFooter !== 'boolean') {
         return { success: false, message: 'showFooter必须是布尔值' };

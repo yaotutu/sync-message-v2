@@ -33,6 +33,12 @@ test('upgrade from the pre-email schema preserves existing records and adds defa
       db.cardLink.findUnique({ where: { cardKey: 'legacy-card' }, include: { message: true } }),
     ]);
     assert.deepEqual(JSON.parse(user.emails), []);
+    assert.equal(user.isPaid, false);
+    assert.equal(user.footerEnabled, false);
+    assert.equal(user.footerContent, '');
+    assert.deepEqual(await db.platformFooter.findUnique({ where: { id: 1 } }), {
+      id: 1, enabled: false, content: '',
+    });
     assert.equal(card.type, 'sms');
     assert.equal(card.phone, '13900000004');
     assert.equal(card.message.smsContent, '测试短信');

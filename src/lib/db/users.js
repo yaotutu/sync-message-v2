@@ -143,6 +143,8 @@ export async function getAllUsersDb() {
       emails: true,
       showFooter: true,
       showAds: true,
+      isPaid: true,
+      isAdmin: true,
     },
   });
 
@@ -178,6 +180,7 @@ export async function validateUserDb(username, password) {
       emails: true,
       showFooter: true,
       showAds: true,
+      isPaid: true,
     },
   });
 

@@ -13,7 +13,7 @@ View页面已被拆分为多个独立的组件，以提高代码的可维护性�
 - **HeaderCard** - 标题卡片，显示应用名称和相关信息
 - **PhoneSection** - 手机号部分，包含复制功能
 - **CodeSection** - 验证码部分，包含复制功能和加载状态
-- **AdvertisementSection** - 广告组件
+- **Footer** - 复用公共组件，展示卡密所属商家适用的底部内容
 
 ### 状态组件
 - **LoadingState** - 加载状态显示
@@ -32,7 +32,6 @@ src/app/view/
 ├── page.jsx                    # 主页面
 ├── components/                 # 组件目录
 │   ├── index.js               # 组件索引
-│   ├── AdvertisementSection.jsx
 │   ├── HeaderCard.jsx
 │   ├── MessageContent.jsx
 │   ├── PhoneSection.jsx
@@ -49,7 +48,6 @@ src/app/view/
 ```javascript
 // 从组件索引导入
 import {
-    AdvertisementSection,
     HeaderCard,
     MessageContent,
     CodeDialog,

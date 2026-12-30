@@ -59,7 +59,6 @@ export async function startApp(t, { production = false } = {}) {
 
   const files = [
     'src', 'public', 'package.json', 'next.config.mjs', 'tsconfig.json',
-    'postcss.config.js',
   ];
   await Promise.all(files.map((file) => cp(join(root, file), join(dir, file), { recursive: true })));
   const url = databaseUrl(dir);

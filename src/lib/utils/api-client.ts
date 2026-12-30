@@ -9,7 +9,15 @@ type RequestOptions = {
   headers?: Record<string, string>;
   username?: string;
   password?: string;
+  throwOnHttpError?: boolean;
 };
+
+export class ApiResponseError extends Error {
+  constructor(public readonly status: number) {
+    super(`HTTP ${status}`);
+    this.name = 'ApiResponseError';
+  }
+}
 
 /**
  * 发送API请求
@@ -18,7 +26,7 @@ type RequestOptions = {
  * @returns 响应数据
  */
 export async function apiRequest<T = any>(url: string, options: RequestOptions = {}): Promise<T> {
-  const { method = 'GET', body, headers = {}, username, password } = options;
+  const { method = 'GET', body, headers = {}, username, password, throwOnHttpError = false } = options;
 
   // 构建请求头
   const requestHeaders: Record<string, string> = {
@@ -50,12 +58,17 @@ export async function apiRequest<T = any>(url: string, options: RequestOptions =
   try {
     // 发送请求
     const response = await fetch(url, requestOptions);
+    if (throwOnHttpError && !response.ok) {
+      throw new ApiResponseError(response.status);
+    }
 
     // 解析响应
     const data = await response.json();
     return data as T;
   } catch (error) {
-    console.error(`API请求错误 (${method} ${url}):`, error);
+    if (!(error instanceof ApiResponseError)) {
+      console.error(`API请求错误 (${method} ${url}):`, error);
+    }
     throw error;
   }
 }

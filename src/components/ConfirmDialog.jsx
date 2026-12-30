@@ -1,13 +1,6 @@
 'use client';
 
-import {
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogContentText,
-  DialogActions,
-  Button
-} from '@mui/material';
+import { Modal } from 'antd';
 
 export default function ConfirmDialog({
   open,
@@ -17,24 +10,19 @@ export default function ConfirmDialog({
   onCancel,
   confirmText = '确认',
   cancelText = '取消',
-  confirmColor = 'error'
+  confirmColor = 'error',
 }) {
   return (
-    <Dialog open={open} onClose={onCancel}>
-      <DialogTitle>{title}</DialogTitle>
-      <DialogContent>
-        <DialogContentText>{content}</DialogContentText>
-      </DialogContent>
-      <DialogActions>
-        <Button onClick={onCancel}>{cancelText}</Button>
-        <Button 
-          onClick={onConfirm} 
-          color={confirmColor}
-          autoFocus
-        >
-          {confirmText}
-        </Button>
-      </DialogActions>
-    </Dialog>
+    <Modal
+      open={open}
+      title={title}
+      onOk={onConfirm}
+      onCancel={onCancel}
+      okText={confirmText}
+      cancelText={cancelText}
+      okButtonProps={{ danger: confirmColor === 'error' }}
+    >
+      <div className="wrap-text">{content}</div>
+    </Modal>
   );
 }

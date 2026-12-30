@@ -16,13 +16,13 @@
 
 ## 代码位置
 
-项目使用 Next.js App Router、React、Material UI、Zustand、Prisma 和 SQLite。
+项目使用 Next.js App Router、React、Ant Design、Zustand、Prisma 和 SQLite。
 
 | 路径 | 职责 |
 | --- | --- |
 | `src/app/` | 首页、用户后台、管理员后台、模板管理和卡密查看页 |
 | `src/app/api/` | Webhook、用户、管理员和公开查询的 Route Handlers |
-| `src/components/`、`src/store/` | 跨页面组件和 Zustand 状态 |
+| `src/components/` | 跨页面组件 |
 | `src/lib/services/` | 认证和业务逻辑，模板规则处理入口为 `messageProcessor.js` |
 | `src/lib/db/`、`prisma/` | Prisma 数据访问、SQLite 模型、迁移和种子数据 |
 | `src/lib/utils/`、`src/config/` | API 客户端、类型转换和应用配置 |
@@ -30,7 +30,8 @@
 
 ## 开发约定
 
-- 页面和组件使用 Material UI，从 `@mui/material` 导入组件。新页面使用 JSX，修改现有文件时沿用其 JS 或 TS 写法。跨页面组件优先复用 `src/components/` 中的实现，页面专用组件放在对应页面目录。
+- 前端统一使用 Ant Design 默认主题及语义色。使用 CSS Modules 或共用布局类处理排版。修改现有文件时沿用其 JS 或 TS 写法。跨页面组件优先复用 `src/components/` 中的实现，页面专用组件放在对应页面目录。
+- 表单、筛选和弹窗状态由页面或组件管理。可从路由或已有数据得出的值直接计算。Zustand 留给需要跨路由共享且有独立生命周期的客户端状态。
 - 客户端请求复用 `src/lib/utils/api-client.ts` 中的 `userApi`、`adminApi` 或 `apiRequest`。服务端认证复用 `src/lib/services/auth.js`，模板接口保留独立的权限检查。
 - API 使用 `route.js` 或 `route.ts`，按 HTTP 方法命名导出。修改接口时保留调用方依赖的认证方式、参数、状态码和响应字段。涉及外部调用契约的变更同步更新 `docs/` 中对应的接口文档。
 - 业务逻辑放在 `src/lib/services/`，数据库访问放在 `src/lib/db/`，复用 `src/lib/db/index.js` 的 Prisma 实例。修改数据模型时一并检查迁移和旧数据兼容性。处理 `BigInt` 时间戳、JSON 序列化或有效期时，检查并复用 `src/lib/utils/type-conversion.js` 中适用的函数。

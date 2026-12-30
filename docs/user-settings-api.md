@@ -2,24 +2,15 @@
 
 ## 概述
 
-用户设置API允许用户管理个人设置，包括卡密链接标签、显示选项等。新增字段的使用逻辑与 `canManageTemplates` 保持一致。
+用户设置 API 支持卡密链接标签等个人配置。买家页底部由[当前底部配置 API](ad-configuration.md)控制。下文的 `showFooter` 和 `showAds` 字段仅为旧客户端兼容保留。
 
 ## 字段权限分配
 
 新增字段的权限分配如下：
 
 - `cardLinkTags`: **用户自己管理** - 用户可以通过 `/api/user/profile` 更新自己的卡密链接标签
-- `showFooter`: **管理员管理** - 管理员可以通过 `/api/admin/users/[username]` 控制用户是否显示底部
-- `showAds`: **管理员管理** - 管理员可以通过 `/api/admin/users/[username]` 控制用户是否显示广告
-
-## 字段一致性说明
-
-新增的字段 (`cardLinkTags`, `showFooter`, `showAds`) 与现有的 `canManageTemplates` 字段遵循相同的使用模式：
-
-1. **登录时返回**：在登录API中返回用户信息
-2. **存储到localStorage**：登录成功后存储到本地存储
-3. **通过auth工具获取**：通过 `getAuthStatus()` 获取认证状态
-4. **在组件中使用**：在需要权限控制的组件中检查
+- `showFooter`: 旧版显示字段，仅用于兼容旧客户端。
+- `showAds`: 旧版广告字段，仅用于兼容旧客户端。
 
 ## 数据库模型更新
 
@@ -79,6 +70,7 @@ model User {
 **GET** `/api/user/profile`
 
 获取当前用户的完整信息，包括新增的设置字段。
+缺少凭据或凭据无效时返回 `401`。查询用户资料失败时返回 `500`，客户端可以保留登录状态并重试。
 
 #### 请求头
 ```
@@ -185,32 +177,7 @@ x-admin-password: 管理员密码
 
 ## 客户端使用
 
-### 认证状态获取
-
-```javascript
-import { getAuthStatus } from '@/lib/utils/auth';
-
-const authStatus = getAuthStatus();
-console.log('用户标签:', authStatus.cardLinkTags);
-console.log('显示底部:', authStatus.showFooter);
-console.log('显示广告:', authStatus.showAds);
-console.log('模板管理权限:', authStatus.canManageTemplates);
-```
-
-### 登录后存储
-
-```javascript
-// 登录成功后存储到localStorage
-localStorage.setItem('user_auth', JSON.stringify({
-  username: 'aaa',
-  password: 'aaa',
-  isAdmin: false,
-  canManageTemplates: true,
-  cardLinkTags: ['工作', '重要'],
-  showFooter: true,
-  showAds: true,
-}));
-```
+登录页使用 `/api/user/login` 验证输入的凭据，浏览器只保存用户名和密码以便后续 API 请求。恢复登录和进入后台时，页面通过 `GET /api/user/profile` 获取当前角色和模板管理权限。卡密链接标签也从该接口读取，买家页设置由[底部配置 API](ad-configuration.md)管理。
 
 ## 使用示例
 
@@ -369,4 +336,4 @@ node test/user-settings-api-test.js
 - 更新用户设置
 - 更新单个字段
 - 无效数据验证
-- 管理员创建用户 
+- 管理员创建用户

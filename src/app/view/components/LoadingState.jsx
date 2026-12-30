@@ -1,21 +1,5 @@
-import { Box, CircularProgress, useMediaQuery, useTheme } from '@mui/material';
+import { Card, Skeleton } from 'antd';
 
-/**
- * 加载状态组件
- */
-export default function LoadingState({ isMobile }) {
-    return (
-        <Box
-            sx={{
-                height: '100%',
-                bgcolor: 'grey.100',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                p: 2
-            }}
-        >
-            <CircularProgress size={isMobile ? 40 : 60} />
-        </Box>
-    );
-} 
+export default function LoadingState() {
+  return <div className="page page-narrow"><Card aria-label="正在加载卡密"><Skeleton active /></Card></div>;
+}

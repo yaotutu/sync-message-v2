@@ -34,7 +34,7 @@ export async function DELETE(request: NextRequest) {
   }
 }
 
-export async function PATCH(request: NextRequest) {
+export async function PATCH(request: NextRequest, { params }: { params: Promise<{ username: string }> }) {
   try {
     const auth = await verifyAdminAuth(request);
     if (!auth?.success) {
@@ -44,7 +44,7 @@ export async function PATCH(request: NextRequest) {
       );
     }
 
-    const username = request.nextUrl.pathname.split('/').pop();
+    const { username } = await params;
     if (!username) {
       return NextResponse.json({ success: false, error: '用户名不能为空' }, { status: 400 });
     }
@@ -54,7 +54,6 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ success: false, error: '请求体不能为空' }, { status: 400 });
     }
 
-    console.log(`尝试更新用户: ${username}`, body);
     const result = await updateUser(username, body);
 
     if (!result.success) {
