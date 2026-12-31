@@ -1,42 +1,16 @@
-import prisma from '../db';
-import { createMessage, findUserMessages } from '../db/messages';
+import prisma, { transaction } from '../db/index.js';
+import { createMessage, findUserMessages } from '../db/messages.js';
+import { findUsersByEmail } from '../db/users.js';
+import { notifyCardChanges } from './card-notifications.js';
 
 /**
- * 添加消息
- * @param {string} username - 用户名
- * @param {string} smsContent - 短信内容
- * @param {number} smsReceivedAt - 短信在手机上接收的时间戳
- * @param {number} systemReceivedAt - 系统接收时间戳
- * @param {string} sourceType - 消息来源类型
- * @param {string} [senderPhone] - 发件人号码
- * @param {string} [receiverCard] - 接收手机卡标识
- * @param {string} [sourceApp] - 来源应用标识
- * @param {string} [rawData] - 原始数据JSON字符串
- * @returns {Promise<{success: boolean, message?: string}>}
+ * @typedef {Omit<import('@prisma/client').Prisma.MessageUncheckedCreateInput, 'createdAt' | 'smsReceivedAt' | 'systemReceivedAt'> & { smsReceivedAt: number | bigint, systemReceivedAt?: number | bigint }} MessageInput
  */
-export async function addMessage(
-  username,
-  smsContent,
-  smsReceivedAt,
-  systemReceivedAt = Date.now(),
-  sourceType,
-  senderPhone = null,
-  receiverCard = null,
-  sourceApp = null,
-  rawData = null
-) {
+/** @param {MessageInput} message */
+export async function addMessage(message) {
   try {
-    await storeMessage({
-      username,
-      smsContent,
-      smsReceivedAt,
-      systemReceivedAt,
-      sourceType,
-      senderPhone,
-      receiverCard,
-      sourceApp,
-      rawData,
-    });
+    await storeMessage(message);
+    notifyCardChanges(message.username);
     return { success: true };
   } catch (error) {
     console.error('添加消息失败:', error);
@@ -44,11 +18,30 @@ export async function addMessage(
   }
 }
 
+export async function deliverMail({ senderPhone, smsContent, smsReceivedAt }) {
+  const users = await findUsersByEmail(senderPhone);
+  if (users.length === 0) return [];
+
+  const systemReceivedAt = Date.now();
+  const delivered = await transaction((client) => Promise.all(
+    users.map(({ username }) => storeMessage({
+      username,
+      smsContent,
+      sourceType: 'EMAIL',
+      smsReceivedAt,
+      systemReceivedAt,
+      senderPhone,
+    }, client)),
+  ));
+  for (const { username } of delivered) notifyCardChanges(username);
+  return delivered;
+}
+
 /**
- * @param {Omit<import('@prisma/client').Prisma.MessageUncheckedCreateInput, 'createdAt' | 'systemReceivedAt'> & { systemReceivedAt?: number | bigint }} data
+ * @param {MessageInput} message
  * @param {import('@prisma/client').Prisma.TransactionClient} [client]
  */
-export function storeMessage({ smsReceivedAt, systemReceivedAt = Date.now(), ...data }, client) {
+function storeMessage({ smsReceivedAt, systemReceivedAt = Date.now(), ...data }, client) {
   return createMessage({
     ...data,
     smsReceivedAt: BigInt(smsReceivedAt),

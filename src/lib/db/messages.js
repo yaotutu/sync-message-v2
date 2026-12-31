@@ -10,12 +10,12 @@ export async function createMessage(data, client = prisma) {
   return client.message.create({ data });
 }
 
-export function findCardMessageCandidates({ username, firstUsedAt, phone, type }, after, take) {
+export function findCardMessageCandidates({ username, firstUsedAt, receiveUntil, phone, type }, after, take) {
   const isEmail = type === 'email';
   return prisma.message.findMany({
     where: {
       username,
-      systemReceivedAt: { gt: firstUsedAt },
+      systemReceivedAt: { gt: firstUsedAt, lt: receiveUntil },
       sourceType: { in: isEmail ? ['EMAIL', 'email'] : ['SMS', 'sms'] },
       senderPhone: isEmail ? phone : { contains: phone },
       ...(after && {

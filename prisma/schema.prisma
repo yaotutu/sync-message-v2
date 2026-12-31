@@ -13,7 +13,6 @@ model User {
   webhookKey         String     @unique @map("webhook_key")
   createdAt          BigInt
   isAdmin            Boolean    @default(false)
-  canManageTemplates Boolean    @default(false)
   expiryDate         String?    @default("20991231") @map("expiry_date")
   cardLinkTags       String?    @default("[]") @map("card_link_tags")
   emails             String?    @default("[]") @map("emails")
@@ -22,6 +21,7 @@ model User {
   isPaid             Boolean    @default(false) @map("is_paid")
   footerEnabled      Boolean    @default(false) @map("footer_enabled")
   footerContent      String     @default("") @map("footer_content")
+  receptionMinutes   Int?       @map("reception_minutes")
   templates          Template[]
   cardLinks          CardLink[]
   messages           Message[]
@@ -35,6 +35,13 @@ model PlatformFooter {
   content String  @default("")
 
   @@map("platform_footer")
+}
+
+model CardReceptionSettings {
+  id             Int @id
+  defaultMinutes Int @map("default_minutes")
+
+  @@map("card_reception_settings")
 }
 
 model Message {
@@ -61,10 +68,9 @@ model Template {
   description String?
   createdAt   String
   updatedAt   String
-  isPublic    Boolean    @default(false)
-  username    String?
+  username    String
   rules       Rule[]
-  user        User?      @relation(fields: [username], references: [username])
+  user        User       @relation(fields: [username], references: [username], onDelete: Cascade)
   cardLinks   CardLink[]
 
   @@index([username])
@@ -88,6 +94,7 @@ model CardLink {
   appName     String    @map("app_name")
   phone       String?   @map("phone")
   createdAt   BigInt    @map("created_at")
+  receiveUntil BigInt   @map("receive_until")
   firstUsedAt BigInt?   @map("first_used_at")
   url         String
   templateId  String?   @map("template_id")

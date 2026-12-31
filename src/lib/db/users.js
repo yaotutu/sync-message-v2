@@ -17,7 +17,6 @@ export async function findUsersByEmail(email) {
  * @param {string} password
  * @param {string} webhookKey
  * @param {number} createdAt
- * @param {boolean} canManageTemplates
  * @param {string[]} cardLinkTags 卡密链接标签数组
  * @param {string[]} emails 用户邮箱列表
  * @param {boolean} showFooter 是否显示底部
@@ -29,7 +28,6 @@ export async function createUserDb(
   password,
   webhookKey,
   createdAt,
-  canManageTemplates = false,
   cardLinkTags = [],
   emails = [],
   showFooter = true,
@@ -51,7 +49,6 @@ export async function createUserDb(
         password,
         webhookKey,
         createdAt,
-        canManageTemplates,
         expiryDate: getPermanentExpiryDate(), // 使用统一永久有效日期
         cardLinkTags: JSON.stringify(cardLinkTags), // 将标签数组转换为JSON字符串
         emails: JSON.stringify(emails), // 将邮箱数组转换为JSON字符串
@@ -81,7 +78,6 @@ export async function getUserByIdDb(userId) {
       username: true,
       webhookKey: true,
       createdAt: true,
-      canManageTemplates: true,
       expiryDate: true,
       cardLinkTags: true,
       emails: true,
@@ -137,7 +133,6 @@ export async function getAllUsersDb() {
       username: true,
       webhookKey: true,
       createdAt: true,
-      canManageTemplates: true,
       expiryDate: true,
       cardLinkTags: true,
       emails: true,
@@ -173,7 +168,6 @@ export async function validateUserDb(username, password) {
       username: true,
       webhookKey: true,
       isAdmin: true,
-      canManageTemplates: true,
       expiryDate: true,
       createdAt: true,
       cardLinkTags: true,
@@ -228,7 +222,6 @@ export async function getUserByUsernameDb(username) {
       username: true,
       webhookKey: true,
       createdAt: true,
-      canManageTemplates: true,
       expiryDate: true,
       cardLinkTags: true,
       emails: true,

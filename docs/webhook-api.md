@@ -243,7 +243,6 @@ curl -X POST http://localhost:3000/api/webhook \
     "username": "testuser",
     "webhookKey": "550e8400-e29b-41d4-a716-446655440000",
     "isAdmin": false,
-    "canManageTemplates": false,
     "expiryDate": "20991231",
     "createdAt": 1705297800000
   }

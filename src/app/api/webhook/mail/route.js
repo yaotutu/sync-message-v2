@@ -1,7 +1,5 @@
 import { NextResponse } from 'next/server';
-import { transaction } from '@/lib/db';
-import { findUsersByEmail } from '@/lib/db/users';
-import { storeMessage } from '@/lib/services/messages';
+import { deliverMail } from '@/lib/services/messages';
 
 export async function POST(request) {
   try {
@@ -21,23 +19,10 @@ export async function POST(request) {
       return NextResponse.json({ success: false, error: '邮件接收时间必须为毫秒时间戳' }, { status: 400 });
     }
 
-    const sender = senderPhone.trim();
-    const users = await findUsersByEmail(sender);
-    if (users.length === 0) {
+    const messages = await deliverMail({ senderPhone: senderPhone.trim(), smsContent, smsReceivedAt: timestamp });
+    if (messages.length === 0) {
       return NextResponse.json({ success: false, error: '未找到匹配用户' }, { status: 404 });
     }
-
-    const systemReceivedAt = Date.now();
-    const messages = await transaction((client) => Promise.all(
-      users.map(({ username }) => storeMessage({
-        username,
-        smsContent,
-        sourceType: 'EMAIL',
-        smsReceivedAt: timestamp,
-        systemReceivedAt,
-        senderPhone: sender,
-      }, client)),
-    ));
 
     return NextResponse.json({
       success: true,

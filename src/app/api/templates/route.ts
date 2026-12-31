@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { verifyTemplateAccess, verifyUserAuth } from '@/lib/services/auth';
+import { verifyUserAuth } from '@/lib/services/auth';
 import {
   getAllTemplates,
   createTemplate,
@@ -9,17 +9,17 @@ import {
 import { CreateTemplateDTO, UpdateTemplateDTO } from '@/types/index';
 
 /**
- * 获取所有模板
+ * 获取当前用户的模板
  */
 export async function GET(request: NextRequest) {
   try {
-    // 验证用户身份（所有用户都可以读取模板）
+    // 验证用户身份
     const authResult = await verifyUserAuth(request);
     if (!authResult.success) {
       return NextResponse.json({ success: false, message: '未授权访问' }, { status: 401 });
     }
 
-    // 获取所有模板
+    // 获取当前用户的模板
     const templates = await getAllTemplates(authResult.username);
     return NextResponse.json({ success: true, data: templates });
   } catch (error) {
@@ -34,7 +34,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     // 验证权限
-    const authResult = await verifyTemplateAccess(request);
+    const authResult = await verifyUserAuth(request);
     if (!authResult.success) {
       return NextResponse.json({ success: false, message: '未授权访问' }, { status: 401 });
     }
@@ -66,7 +66,7 @@ export async function POST(request: NextRequest) {
 export async function PATCH(request: NextRequest) {
   try {
     // 验证权限
-    const authResult = await verifyTemplateAccess(request);
+    const authResult = await verifyUserAuth(request);
     if (!authResult.success) {
       return NextResponse.json({ success: false, message: '未授权访问' }, { status: 401 });
     }
@@ -100,7 +100,7 @@ export async function PATCH(request: NextRequest) {
 export async function DELETE(request: NextRequest) {
   try {
     // 验证权限
-    const authResult = await verifyTemplateAccess(request);
+    const authResult = await verifyUserAuth(request);
     if (!authResult.success) {
       return NextResponse.json({ success: false, message: '未授权访问' }, { status: 401 });
     }

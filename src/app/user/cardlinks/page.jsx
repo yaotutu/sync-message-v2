@@ -46,7 +46,7 @@ function CardLinksContent({ type }) {
       if (result.success) {
         const available = result.data || [];
         setTemplates(available);
-        if (!available.length) setTemplateError('暂无应用模版，请回到上级页面创建模版或者联系管理员创建模版');
+        if (!available.length) setTemplateError('暂无应用模板，请先创建自己的模板');
       } else {
         setTemplateError(result.message || '加载模板失败');
       }

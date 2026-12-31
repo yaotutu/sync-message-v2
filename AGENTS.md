@@ -32,9 +32,10 @@
 
 - 前端统一使用 Ant Design 默认主题及语义色。使用 CSS Modules 或共用布局类处理排版。修改现有文件时沿用其 JS 或 TS 写法。跨页面组件优先复用 `src/components/` 中的实现，页面专用组件放在对应页面目录。
 - 表单、筛选和弹窗状态由页面或组件管理。可从路由或已有数据得出的值直接计算。Zustand 留给需要跨路由共享且有独立生命周期的客户端状态。
-- 客户端请求复用 `src/lib/utils/api-client.ts` 中的 `userApi`、`adminApi` 或 `apiRequest`。服务端认证复用 `src/lib/services/auth.js`，模板接口保留独立的权限检查。
+- 客户端请求复用 `src/lib/utils/api-client.ts` 中的 `userApi`、`adminApi` 或 `apiRequest`。服务端认证复用 `src/lib/services/auth.js`，模板接口在验证登录后按账号归属读写。模板页的教学示例只用于预填表单，每个模板保存后归创建账号所有。
 - API 使用 `route.js` 或 `route.ts`，按 HTTP 方法命名导出。修改接口时保留调用方依赖的认证方式、参数、状态码和响应字段。涉及外部调用契约的变更同步更新 `docs/` 中对应的接口文档。
 - 业务逻辑放在 `src/lib/services/`，数据库访问放在 `src/lib/db/`，复用 `src/lib/db/index.js` 的 Prisma 实例。修改数据模型时一并检查迁移和旧数据兼容性。处理 `BigInt` 时间戳、JSON 序列化或有效期时，检查并复用 `src/lib/utils/type-conversion.js` 中适用的函数。
+- 新增或修改业务功能时，只要能端到端验证，就补充覆盖正常流程和相关异常状态的回归用例。可通过页面操作完成的流程用 Chromium 从真实界面走通。客户端转发和 Webhook 等流程通过真实 HTTP 接口和隔离数据库验证。全量测试脚本须包含这些用例。
 
 ## 本地运行和验证
 

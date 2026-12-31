@@ -55,7 +55,6 @@ model User {
   "message": "登录成功",
   "data": {
     "username": "aaa",
-    "canManageTemplates": true,
     "expiryDate": "20991231",
     "isAdmin": false,
     "cardLinkTags": ["工作", "重要"],
@@ -88,7 +87,6 @@ x-password: 密码
     "username": "aaa",
     "webhookKey": "uuid-string",
     "isAdmin": false,
-    "canManageTemplates": true,
     "expiryDate": "20991231",
     "createdAt": 1234567890,
     "cardLinkTags": ["工作", "重要"],
@@ -168,7 +166,6 @@ x-admin-password: 管理员密码
 {
   "username": "newuser",
   "password": "password",
-  "canManageTemplates": false,
   "cardLinkTags": ["新用户"],
   "showFooter": true,
   "showAds": true
@@ -177,7 +174,7 @@ x-admin-password: 管理员密码
 
 ## 客户端使用
 
-登录页使用 `/api/user/login` 验证输入的凭据，浏览器只保存用户名和密码以便后续 API 请求。恢复登录和进入后台时，页面通过 `GET /api/user/profile` 获取当前角色和模板管理权限。卡密链接标签也从该接口读取，买家页设置由[底部配置 API](ad-configuration.md)管理。
+登录页使用 `/api/user/login` 验证输入的凭据，浏览器只保存用户名和密码以便后续 API 请求。恢复登录和进入后台时，页面通过 `GET /api/user/profile` 获取当前角色。卡密链接标签也从该接口读取，买家页设置由[底部配置 API](ad-configuration.md)管理。
 
 ## 使用示例
 
@@ -252,7 +249,6 @@ curl -X POST http://localhost:3000/api/admin/users \
   -d '{
     "username": "newuser",
     "password": "password",
-    "canManageTemplates": false,
     "cardLinkTags": ["新用户"],
     "showFooter": true,
     "showAds": false
@@ -297,8 +293,8 @@ const result = await createUserDb(
   password, 
   webhookKey, 
   createdAt, 
-  canManageTemplates,
   [], // 默认空标签数组
+  [], // 默认空邮箱列表
   true, // 默认显示底部
   true  // 默认显示广告
 );

@@ -4,7 +4,6 @@
 export interface CreateTemplateDTO {
   name: string;
   description?: string;
-  isPublic?: boolean;
   username?: string;
   rules?: Array<{
     mode: string;
@@ -21,7 +20,6 @@ export interface UpdateTemplateDTO {
   id: string;
   name?: string;
   description?: string;
-  isPublic?: boolean;
   username?: string;
   rules?: Array<{
     mode: string;
@@ -53,6 +51,7 @@ export interface CardLinkResponseDTO {
   appName: string;
   phone: string | null;
   createdAt: string;
+  receiveUntil: string;
   firstUsedAt: string | null;
   url: string;
   templateId?: string;

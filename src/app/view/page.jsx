@@ -2,9 +2,10 @@
 
 import { useState, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
+import { Alert, Button } from 'antd';
 import Footer from '@/components/Footer';
 import { copyToClipboard } from '@/lib/utils/clipboard';
-import { extractVerificationCode, fetchMessageData } from './utils/messageUtils';
+import { cardMessageQuery, extractVerificationCode, fetchMessageData } from './utils/messageUtils';
 import {
     HeaderCard,
     HelpInfoCard,
@@ -23,54 +24,64 @@ function ViewPageContent() {
     const [copyStatus, setCopyStatus] = useState({ phone: '', code: '' });
     const [codeDialogOpen, setCodeDialogOpen] = useState(false);
     const [lastCode, setLastCode] = useState(null);
-    const [codeLoading, setCodeLoading] = useState(false);
+    const [reconnecting, setReconnecting] = useState(false);
+    const [attempt, setAttempt] = useState(0);
+    const cardKey = searchParams.get('cardKey');
+    const appName = searchParams.get('appName');
+    const phone = searchParams.get('phone');
+    const query = cardKey && appName ? cardMessageQuery({ cardKey, appName, phone }) : null;
 
     useEffect(() => {
-        const cardKey = searchParams.get('cardKey');
-        const appName = searchParams.get('appName');
-        const phone = searchParams.get('phone');
+        const abort = new AbortController();
+        let events;
+        const terminal = (result) => !result.success || result.message || result.receiveClosed || result.isExpired;
 
-        if (!cardKey || !appName) {
-            setError('无效的链接参数');
-            setIsLoading(false);
-            return;
+        function showResult(result) {
+            if (result.success) setData(result);
+            else setError(result.error || '加载失败');
         }
 
-        setIsLoading(true);
-        setError('');
+        async function load() {
+            if (!query) {
+                setError('无效的链接参数');
+                setIsLoading(false);
+                return;
+            }
 
-        fetchMessageData({ cardKey, appName, phone })
-            .then(result => {
-                if (result.success) setData(result);
-                else setError(result.error || '加载失败');
-            })
-            .catch(() => setError('加载失败，请检查网络连接'))
-            .finally(() => setIsLoading(false));
-    }, [searchParams]);
+            setIsLoading(true);
+            setError('');
+            setData(null);
+            setReconnecting(false);
+            try {
+                const result = await fetchMessageData(query, abort.signal);
+                if (abort.signal.aborted) return;
+                showResult(result);
+                if (terminal(result)) return;
 
-    // 轮询获取验证码逻辑
-    useEffect(() => {
-        let intervalId;
-        if (data && !data.message) {
-            setCodeLoading(true);
-            const cardKey = searchParams.get('cardKey');
-            const appName = searchParams.get('appName');
-            const phone = searchParams.get('phone');
-
-            intervalId = setInterval(async () => {
-                try {
-                    const result = await fetchMessageData({ cardKey, appName, phone });
-                    if (result.success) setData(result);
-                } catch { }
-            }, 5000);
-        } else {
-            setCodeLoading(false);
+                events = new EventSource(`/api/public/messages/stream?${query}`);
+                events.onmessage = ({ data }) => {
+                    if (abort.signal.aborted) return;
+                    const update = JSON.parse(data);
+                    setReconnecting(false);
+                    showResult(update);
+                    if (terminal(update)) events.close();
+                };
+                events.onerror = () => {
+                    if (!abort.signal.aborted) setReconnecting(true);
+                };
+            } catch {
+                if (!abort.signal.aborted) setError('加载失败，请检查网络连接');
+            } finally {
+                if (!abort.signal.aborted) setIsLoading(false);
+            }
         }
 
+        void load();
         return () => {
-            if (intervalId) clearInterval(intervalId);
+            abort.abort();
+            events?.close();
         };
-    }, [data, searchParams]);
+    }, [query, attempt]);
 
     // 检测验证码获取到后弹窗
     useEffect(() => {
@@ -127,8 +138,7 @@ function ViewPageContent() {
     }
 
     const { message, firstUsedAt } = data;
-    const appName = searchParams.get('appName');
-    const phone = searchParams.get('phone');
+    const codeLoading = !message && !data.receiveClosed;
 
     // 提取验证码
     const verificationCode = message ? extractVerificationCode(message) : null;
@@ -137,11 +147,17 @@ function ViewPageContent() {
     return (
         <section className="page page-narrow page-stack">
             <HeaderCard appName={appName} firstUsedAt={firstUsedAt} expiryDays={data.expiryDays}
-                isExpired={data.isExpired} rawMessage={data.rawMessage} />
-            <MessageContent phone={phone} displayContent={displayContent} verificationCode={verificationCode}
-                copyStatus={copyStatus} onCopy={handleCopy} codeLoading={codeLoading} />
-            <HelpInfoCard />
-            <Footer cardKey={searchParams.get('cardKey')} />
+                isExpired={data.isExpired} rawMessage={data.rawMessage} receiveUntil={data.receiveUntil} />
+            {reconnecting && <Alert type="warning" showIcon title="连接中断，正在尝试重连"
+                action={<Button onClick={() => setAttempt((value) => value + 1)}>立即重连</Button>} />}
+            {data.receiveClosed && !message ? (
+                <Alert type="info" showIcon title="接收已截止" />
+            ) : (
+                <MessageContent phone={phone} displayContent={displayContent} verificationCode={verificationCode}
+                    copyStatus={copyStatus} onCopy={handleCopy} codeLoading={codeLoading} />
+            )}
+            {!data.receiveClosed && <HelpInfoCard />}
+            <Footer cardKey={cardKey} />
             <CodeDialog open={codeDialogOpen} onClose={() => setCodeDialogOpen(false)} code={lastCode} />
         </section>
     );

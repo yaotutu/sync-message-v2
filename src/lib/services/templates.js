@@ -10,6 +10,7 @@ import {
   deleteRuleFromDb,
 } from '../db/templates.js';
 import { randomUUID } from 'crypto';
+import { notifyCardChanges } from './card-notifications.js';
 
 /**
  * 生成模板ID
@@ -163,14 +164,18 @@ export async function updateTemplate(id, data) {
       return { ...rule, pattern };
     });
 
-  return await updateTemplateInDb(id, data, processedRules);
+  const template = await updateTemplateInDb(id, data, processedRules);
+  if (template) notifyCardChanges(data.username);
+  return template;
 }
 
 /**
  * 删除模板
  */
 export async function deleteTemplate(id, username) {
-  return await deleteTemplateFromDb(id, username);
+  const deleted = await deleteTemplateFromDb(id, username);
+  if (deleted) notifyCardChanges(username);
+  return deleted;
 }
 
 /**

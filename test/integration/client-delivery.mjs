@@ -36,7 +36,7 @@ test('Simulated client delivery', { timeout: 180_000 }, async (t) => {
 
   for (const { type, sourceType, sender, code } of selected) {
     await t.test(`${sourceType} webhook stores the fixture and the card retrieves it`, async () => {
-      const user = await createUser(db, `client-${type}`, { canManageTemplates: true });
+      const user = await createUser(db, `client-${type}`);
       if (type === 'email') {
         await api('/api/user/emails', { method: 'POST', headers: user.headers, body: { email: sender } });
       }

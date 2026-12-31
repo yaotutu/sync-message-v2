@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { validateUser } from '@/lib/services/users';
 import { deleteUnusedCardLinksByKeys } from '@/lib/db/cardlinks';
+import { notifyCardChanges } from '@/lib/services/card-notifications';
 
 export async function POST(request: NextRequest) {
   try {
@@ -37,6 +38,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    notifyCardChanges(username);
     return NextResponse.json({
       success: true,
       data: { deletedCount },

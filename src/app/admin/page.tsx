@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { Button, Card, Flex } from 'antd';
 import { logout } from '@/lib/utils/auth';
 import FooterSettings from '@/components/FooterSettings';
+import CardReceptionSettings from '@/components/CardReceptionSettings';
 import NavigationCard from '@/components/NavigationCard';
 
 export default function AdminPage() {
@@ -21,6 +22,7 @@ export default function AdminPage() {
         </div>
       </Card>
       <FooterSettings scope="admin" />
+      <CardReceptionSettings scope="admin" />
     </section>
   );
 }

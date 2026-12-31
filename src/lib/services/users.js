@@ -10,12 +10,12 @@ import {
   updateUserDb,
 } from '../db/users.js';
 import { randomUUID } from 'crypto';
+import { notifyCardChanges } from './card-notifications.js';
 
 /**
  * 创建用户
  * @param {string} username
  * @param {string} password
- * @param {boolean} canManageTemplates
  * @param {boolean} showFooter 是否显示底部
  * @param {boolean} showAds 是否显示广告
  * @param {string[]} emails 用户邮箱列表
@@ -23,7 +23,6 @@ import { randomUUID } from 'crypto';
 async function createUser(
   username,
   password,
-  canManageTemplates = false,
   showFooter = true,
   showAds = true,
   emails = [],
@@ -38,7 +37,6 @@ async function createUser(
       password,
       webhookKey,
       now,
-      canManageTemplates,
       cardLinkTags,
       emails,
       showFooter,
@@ -84,7 +82,8 @@ async function getUser(userId) {
 
 async function deleteUser(username) {
   try {
-    const result = await deleteUserDb(username);
+    await deleteUserDb(username);
+    notifyCardChanges(username);
     return { success: true };
   } catch (error) {
     console.error('删除用户失败:', error);
@@ -143,9 +142,6 @@ async function updateUser(username, updates) {
     const validUpdates = {};
 
     // 现有字段验证
-    if ('canManageTemplates' in updates) {
-      validUpdates.canManageTemplates = updates.canManageTemplates;
-    }
     if ('accountStatus' in updates) {
       validUpdates.accountStatus = updates.accountStatus;
     }
@@ -226,25 +222,6 @@ async function isAdmin(username, password) {
   }
 }
 
-async function canManageTemplates(username, password) {
-  try {
-    const validation = await validateUser(username, password);
-    if (!validation.success) {
-      return validation; // 返回验证失败结果
-    }
-
-    // 使用用户记录中的canManageTemplates字段
-    const canManage = Boolean(validation.data.canManageTemplates);
-    return {
-      success: true,
-      data: { canManage },
-    };
-  } catch (error) {
-    console.error('验证模板管理权限失败:', error);
-    return { success: false, message: '验证模板管理权限失败，请稍后重试' };
-  }
-}
-
 /**
  * 更新用户个人设置（用户自己调用）
  * @param {string} username
@@ -308,6 +285,5 @@ export {
   getUserByUsername,
   updateUser,
   isAdmin,
-  canManageTemplates,
   updateUserProfile,
 };

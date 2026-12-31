@@ -25,13 +25,17 @@ export function extractVerificationCode(content) {
  * @param {string} [param0.phone]
  * @returns {Promise<Object>} 接口返回数据
  */
-export async function fetchMessageData({ cardKey, appName, phone }) {
+export function cardMessageQuery({ cardKey, appName, phone }) {
     const params = new URLSearchParams();
     params.append('cardKey', cardKey);
     params.append('appName', encodeURIComponent(appName));
     if (phone) {
         params.append('phone', phone);
     }
-    const response = await fetch(`/api/public/messages?${params.toString()}`);
+    return params.toString();
+}
+
+export async function fetchMessageData(query, signal) {
+    const response = await fetch(`/api/public/messages?${query}`, { signal, cache: 'no-store' });
     return await response.json();
-} 
+}

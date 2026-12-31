@@ -43,8 +43,7 @@ export default function AccountAccess({ area, children }: {
         if (!active) return;
 
         if ((area === 'admin' && !account.isAdmin) ||
-          (area === 'user' && account.isAdmin) ||
-          (area === 'templates' && !account.canManageTemplates)) {
+          (area === 'user' && account.isAdmin)) {
           router.replace(account.isAdmin ? '/admin' : '/user');
           return;
         }
@@ -69,19 +68,17 @@ export default function AccountAccess({ area, children }: {
     return <AccountProfileContext.Provider value={profile}>{children}</AccountProfileContext.Provider>;
   }
 
-  const checkLabel = area === 'templates' ? '模板管理权限' : '账号权限';
-
   return (
     <div className="page">
       {!failed ? (
-        <div role="status" aria-label={`正在检查${checkLabel}`}>
+        <div role="status" aria-label="正在检查账号权限">
           <Skeleton active />
         </div>
       ) : (
         <Alert
           type="error"
           showIcon
-          title={`无法检查${checkLabel}`}
+          title="无法检查账号权限"
           action={(
             <Button onClick={() => {
               setFailed(false);

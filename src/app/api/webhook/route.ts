@@ -144,17 +144,17 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, message: errorMessage }, { status: 400 });
     }
 
-    const result = await addMessage(
-      body.username,
-      body.smsContent,
+    const result = await addMessage({
+      username: body.username,
+      smsContent: body.smsContent,
       smsReceivedAt,
       systemReceivedAt,
       sourceType,
-      body.senderPhone,
-      body.receiverCard,
-      body.sourceApp,
-      body.rawData,
-    );
+      senderPhone: body.senderPhone ?? null,
+      receiverCard: body.receiverCard ?? null,
+      sourceApp: body.sourceApp ?? null,
+      rawData: body.rawData ?? null,
+    });
     return NextResponse.json(result, { status: result.success ? 200 : 500 });
   } catch (error) {
     console.error('处理webhook请求失败:', error);

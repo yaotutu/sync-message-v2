@@ -160,7 +160,7 @@ test('browser regression suite', { timeout: 900_000 }, async (t) => {
   });
 
   await t.test('merchant creates an email card in the UI and a mobile buyer receives the matching OTP', async () => {
-    const merchant = await createUser(db, 'browser-email-merchant', { canManageTemplates: true, showAds: false });
+    const merchant = await createUser(db, 'browser-email-merchant', { showAds: false });
     const email = 'browser-email-card@example.test';
     const templateName = '邮件商品验证';
     const rule = '邮件商品登录';
@@ -190,6 +190,10 @@ test('browser regression suite', { timeout: 900_000 }, async (t) => {
       await page.getByLabel('模板名称').fill(templateName);
       await page.getByRole('button', { name: '添加规则', exact: true }).click();
       await page.getByPlaceholder('输入匹配文本').fill(rule);
+      await page.getByRole('button', { name: '添加规则', exact: true }).click();
+      await page.locator('#rule-mode-1').click();
+      await page.getByText('正则表达式匹配', { exact: true }).click();
+      await page.getByPlaceholder('输入正则表达式').fill('pin=[0-9]{6}');
       await page.getByRole('button', { name: '保存', exact: true }).click();
       await page.getByRole('heading', { name: templateName, exact: true }).waitFor();
       await page.getByText(`必须包含: ${rule}`, { exact: true }).waitFor();
@@ -208,7 +212,12 @@ test('browser regression suite', { timeout: 900_000 }, async (t) => {
       await buyer.getByRole('button', { name: '复制账号', exact: true }).click();
       assert.equal(await buyer.evaluate(() => navigator.clipboard.readText()), email);
 
-      for (const smsContent of ['无关通知，验证码：999999', `${rule}，验证码：067890`]) {
+      for (const smsContent of [
+        '无关通知，验证码：999999，PIN=999999',
+        `${rule}，验证码：777777`,
+        `${rule}，验证码：067890，PIN=067890`,
+        `${rule}，验证码：123456，PIN=123456`,
+      ]) {
         await api('/api/webhook/mail', {
           method: 'POST', body: { senderPhone: email, smsReceivedAt: Date.now(), smsContent },
         });
@@ -235,7 +244,7 @@ test('browser regression suite', { timeout: 900_000 }, async (t) => {
   });
 
   await t.test('merchant generates grouped SMS cards, searches them and removes only unused cards', async () => {
-    const merchant = await createUser(db, 'browser-sms-batch', { canManageTemplates: true });
+    const merchant = await createUser(db, 'browser-sms-batch');
     const templateName = '批量短信商品';
     await api('/api/templates', { method: 'POST', headers: merchant.headers, body: { name: templateName } });
     const context = await browser.newContext({ permissions: clipboardPermissions });
@@ -292,77 +301,156 @@ test('browser regression suite', { timeout: 900_000 }, async (t) => {
     }
   });
 
-  await t.test('template access follows administrator changes in the same merchant session', async () => {
-    const admin = await createUser(db, 'browser-account-admin', { isAdmin: true, showFooter: false });
+  await t.test('a newly created merchant turns the teaching example into a private working template', async () => {
+    const admin = await createUser(db, 'browser-account-admin', { isAdmin: true });
     const merchant = { username: 'browser-created-user', password: 'fixture-created-user' };
+    const other = await createUser(db, 'browser-other-template-user');
     const adminContext = await browser.newContext();
-    const merchantContext = await browser.newContext();
+    const merchantContext = await browser.newContext({ permissions: clipboardPermissions });
+    const otherContext = await browser.newContext();
     try {
       const adminPage = await newPage(adminContext);
       await signIn(adminPage, base, admin, 'admin');
-      await adminPage.locator('footer').waitFor({ state: 'hidden' });
       await adminPage.getByRole('link', { name: /用户管理/ }).click();
       await adminPage.getByLabel('用户名', { exact: true }).fill(merchant.username);
       await adminPage.getByLabel('密码', { exact: true }).fill(merchant.password);
       await adminPage.getByRole('button', { name: '添加用户', exact: true }).click();
-      const row = adminPage.getByRole('row').filter({ hasText: merchant.username });
-      await row.getByRole('cell', { name: merchant.username, exact: true }).waitFor();
+      await adminPage.getByRole('cell', { name: merchant.username, exact: true }).waitFor();
+      assert.equal(await adminPage.getByRole('columnheader', { name: '模板管理', exact: true }).count(), 0);
 
       const page = await newPage(merchantContext);
-      const templateRequests = [];
-      page.on('request', (request) => {
-        if (new URL(request.url()).pathname === '/api/templates') templateRequests.push(request);
-      });
       await signIn(page, base, merchant);
-      const templateAccessHint = page.getByText('请联系管理员开通该权限', { exact: true });
-      const templateLink = page.getByRole('link', { name: /应用模版/ });
-      await templateAccessHint.waitFor();
-      assert.equal(await templateLink.count(), 0);
-      await page.goto(`${base}/admin/users`);
-      await page.waitForURL(`${base}/user`);
-      await templateAccessHint.waitFor();
-      await page.goto(`${base}/templates`);
-      await page.waitForURL(`${base}/user`);
-      await templateAccessHint.waitFor();
-      assert.equal(templateRequests.length, 0);
-
-      await row.getByRole('switch', { name: '已禁用', exact: true }).click();
-      await row.getByRole('switch', { name: '已启用', exact: true }).waitFor();
-      await page.reload();
-      await templateLink.click();
-      await page.getByRole('heading', { name: '模板管理', exact: true }).waitFor();
+      await page.getByRole('link', { name: /应用模版/ }).click();
+      await page.getByText('暂无模板', { exact: true }).waitFor();
       await page.getByRole('button', { name: '创建模板', exact: true }).click();
-      await page.getByLabel('模板名称').waitFor();
+      await page.getByRole('button', { name: '使用示例', exact: true }).click();
+      assert.equal(await page.getByLabel('模板名称').inputValue(), '验证码教学模板');
+      assert.equal(await page.getByLabel('匹配内容').inputValue(), '验证码');
+      assert.equal(await db.template.count({ where: { username: merchant.username } }), 0);
+      await page.getByLabel('模板名称').fill('商家登录模板');
+      await page.getByRole('button', { name: '保存', exact: true }).click();
+      await page.getByRole('heading', { name: '商家登录模板', exact: true }).waitFor();
+      await page.getByRole('button', { name: '编辑', exact: true }).click();
+      await page.getByLabel('匹配内容').fill('产品登录');
+      await page.getByRole('button', { name: '保存', exact: true }).click();
+      await page.getByText('必须包含: 产品登录', { exact: true }).waitFor();
 
-      await page.goto(`${base}/user`);
-      await templateLink.waitFor();
-      const requestsBeforeRevocation = templateRequests.length;
-      await row.getByRole('switch', { name: '已启用', exact: true }).click();
-      await row.getByRole('switch', { name: '已禁用', exact: true }).waitFor();
-      await templateLink.click();
-      await templateAccessHint.waitFor();
-      await page.waitForURL(`${base}/user`);
-      assert.equal(templateRequests.length, requestsBeforeRevocation);
+      const otherPage = await newPage(otherContext);
+      await signIn(otherPage, base, other);
+      await otherPage.getByRole('link', { name: /应用模版/ }).click();
+      await otherPage.getByText('暂无模板', { exact: true }).waitFor();
+      await otherPage.goto(`${base}/user/cardlinks?type=sms`);
+      await otherPage.getByText('暂无应用模板，请先创建自己的模板', { exact: true }).waitFor();
 
-      const [templateResponse] = await Promise.all([
-        page.waitForResponse((response) => new URL(response.url()).pathname === '/api/templates'),
-        page.getByRole('link', { name: /短信卡密链接管理/ }).click(),
+      await page.goto(`${base}/user/cardlinks?type=sms`);
+      await selectTemplate(page, '商家登录模板');
+      const phone = '13900000091';
+      await page.getByLabel('手机号 1', { exact: true }).fill(phone);
+      await page.getByRole('spinbutton', { name: /生成组数/ }).fill('2');
+      const [link, waitingLink] = await generateCards(page, 2);
+      const merchantRecord = await db.user.findUniqueOrThrow({ where: { username: merchant.username } });
+      const buyer = await newPage(otherContext);
+      await buyer.goto(testCardUrl(link, base).href);
+      await buyer.getByText('正在获取验证码，请稍候...', { exact: true }).waitFor();
+      for (const smsContent of ['其他通知 验证码：333333', '产品登录 验证码：444444']) {
+        await api('/api/webhook', { method: 'POST', body: {
+          username: merchant.username, webhookKey: merchantRecord.webhookKey, sourceType: 'SMS',
+          senderPhone: phone, smsContent,
+        } });
+      }
+      await buyer.getByRole('dialog').getByText('444444', { exact: true }).waitFor();
+      const waitingBuyer = await newPage(otherContext);
+      await Promise.all([
+        waitingBuyer.waitForResponse((response) => new URL(response.url()).pathname === '/api/public/messages/stream'),
+        waitingBuyer.goto(testCardUrl(waitingLink, base).href),
       ]);
-      assert.equal(templateResponse.ok(), true);
-      assert.equal((await templateResponse.json()).success, true);
+      await waitingBuyer.getByText('正在获取验证码，请稍候...', { exact: true }).waitFor();
+      await page.goto(`${base}/templates`);
+      const deleteButton = page.getByRole('button', { name: '删除', exact: true });
+      const warning = page.getByText('删除后，所有使用此模板的卡密链接都会失效。', { exact: true });
+      await deleteButton.click();
+      await warning.waitFor();
+      await page.getByRole('button', { name: '取消', exact: true }).click();
+      await warning.waitFor({ state: 'hidden' });
+      await buyer.reload();
+      await buyer.getByRole('dialog').getByText('444444', { exact: true }).waitFor();
 
-      await adminPage.getByRole('button', { name: '返回', exact: true }).click();
-      await adminPage.getByRole('button', { name: '退出登录', exact: true }).click();
-      await adminPage.waitForURL(`${base}/`);
-      assert.equal(await adminPage.locator('footer').count(), 0);
+      await deleteButton.click();
+      await warning.waitFor();
+      await page.getByRole('button', { name: '删除', exact: true }).last().click();
+      await page.getByText('暂无模板', { exact: true }).waitFor();
+      await waitingBuyer.getByRole('alert').filter({ hasText: '卡密链接不存在或已失效' }).waitFor();
+      const [lookup] = await Promise.all([
+        buyer.waitForResponse((response) => new URL(response.url()).pathname === '/api/public/messages'),
+        buyer.reload(),
+      ]);
+      assert.equal(lookup.status(), 404);
+      await buyer.getByRole('alert').filter({ hasText: '卡密链接不存在或已失效，请联系发卡方重新获取' }).waitFor();
+      assert.equal(await buyer.getByRole('dialog').count(), 0);
     } finally {
       await merchantContext.close();
+      await otherContext.close();
       await adminContext.close();
     }
   });
 
+  await t.test('the buyer reconnects to the event stream and stops waiting at the reception deadline', async () => {
+    const owner = await createUser(db, 'browser-stream-owner');
+    const context = await browser.newContext();
+    const params = (appName, phone) => ({ method: 'POST', headers: owner.headers, body: { appName, phone } });
+    const phone = '13900000095';
+    const { data: card } = await api('/api/user/cardlinks', params('断线重连', phone));
+    const { data: expiring } = await api('/api/user/cardlinks', params('等待截止', '13900000096'));
+    try {
+      const page = await newPage(context);
+      let connections = 0;
+      let releaseReconnect;
+      const allowReconnect = new Promise((resolve) => { releaseReconnect = resolve; });
+      const streamUrl = '**/api/public/messages/stream?**';
+      await page.route(streamUrl, async (route) => {
+        connections += 1;
+        if (connections === 1) {
+          await route.fulfill({ contentType: 'text/event-stream', body: 'retry: 100\n\n: test disconnect\n\n' });
+        } else {
+          await allowReconnect;
+          await route.continue();
+        }
+      });
+
+      await page.goto(testCardUrl(card.url, base).href);
+      try {
+        await page.getByRole('alert').filter({ hasText: '连接中断，正在尝试重连' }).waitFor();
+        await api('/api/webhook', { method: 'POST', body: {
+          username: owner.username, webhookKey: owner.webhookKey, sourceType: 'SMS',
+          senderPhone: phone, smsContent: '验证码：508120',
+        } });
+      } finally {
+        releaseReconnect();
+      }
+      await page.getByRole('dialog').getByText('508120', { exact: true }).waitFor();
+      assert.equal(connections, 2);
+      await page.unroute(streamUrl);
+
+      const lookups = [];
+      page.on('request', (request) => {
+        if (new URL(request.url()).pathname === '/api/public/messages') lookups.push(request);
+      });
+      await db.cardLink.update({ where: { id: expiring.id }, data: { receiveUntil: Date.now() + 5_000 } });
+      const [stream] = await Promise.all([
+        page.waitForResponse((response) => new URL(response.url()).pathname === '/api/public/messages/stream'),
+        page.goto(testCardUrl(expiring.url, base).href),
+      ]);
+      assert.match(stream.headers()['content-type'], /text\/event-stream/);
+      await page.getByText('正在获取验证码，请稍候...', { exact: true }).waitFor();
+      await page.getByRole('alert').filter({ hasText: '接收已截止' }).waitFor();
+      assert.equal(lookups.length, 1);
+    } finally {
+      await context.close();
+    }
+  });
+
   await t.test('template access redirects signed-out and expired sessions and retries server errors', async () => {
-    const merchant = await createUser(db, 'browser-template-access', { canManageTemplates: true });
+    const merchant = await createUser(db, 'browser-template-access');
     const context = await browser.newContext();
     try {
       const page = await newPage(context);
@@ -375,7 +463,7 @@ test('browser regression suite', { timeout: 900_000 }, async (t) => {
 
       await page.route(profile, (route) => route.fulfill({ status: 503 }));
       await page.goto(templates);
-      await page.getByRole('alert').filter({ hasText: '无法检查模板管理权限' }).waitFor();
+      await page.getByRole('alert').filter({ hasText: '无法检查账号权限' }).waitFor();
       const heading = page.getByRole('heading', { name: '模板管理', exact: true });
       assert.equal(await heading.count(), 0);
       await page.unroute(profile);
@@ -481,6 +569,129 @@ test('browser regression suite', { timeout: 900_000 }, async (t) => {
       assert.deepEqual(destinations, ['/', '/admin', '/']);
     } finally {
       await context.close();
+    }
+  });
+
+  await t.test('reception settings determine the deadline of newly issued cards', async () => {
+    const admin = await createUser(db, 'browser-reception-admin', { isAdmin: true });
+    const merchant = await createUser(db, 'browser-reception-owner');
+    const template = '接收时长商品';
+    await api('/api/templates', { method: 'POST', headers: merchant.headers, body: { name: template } });
+    const adminContext = await browser.newContext();
+    const merchantContext = await browser.newContext({ permissions: clipboardPermissions });
+    try {
+      const platform = await newPage(adminContext);
+      const page = await newPage(merchantContext);
+      await signIn(platform, base, admin, 'admin');
+      await signIn(page, base, merchant);
+      const defaultMinutes = platform.getByRole('spinbutton', { name: '系统默认接收时长（分钟）' });
+      const customMinutes = page.getByRole('spinbutton', { name: '自定义接收时长（分钟）' });
+      await page.getByText('留空使用系统默认值（30 分钟）。', { exact: false }).waitFor();
+
+      async function saveSettings(target, field, value) {
+        await field.fill(value);
+        await target.getByRole('button', { name: '保存接收时长' }).click();
+        await target.getByRole('alert').filter({ hasText: '接收时长已保存' }).waitFor();
+      }
+
+      async function issueCard() {
+        await page.getByRole('link', { name: /短信卡密链接管理/ }).click();
+        await selectTemplate(page, template);
+        await page.getByLabel('手机号 1', { exact: true }).fill('13900000086');
+        const [link] = await generateCards(page, 1);
+        const cardKey = testCardUrl(link, base).searchParams.get('cardKey');
+        const row = page.getByText(`卡密：${cardKey}`, { exact: true }).locator('..');
+        await row.getByText(/接收截止：/).waitFor();
+        await page.getByRole('link', { name: '返回用户中心', exact: true }).click();
+        await page.waitForURL(`${base}/user`);
+        return cardKey;
+      }
+
+      const original = await issueCard();
+      await saveSettings(platform, defaultMinutes, '45');
+      await page.reload();
+      await page.getByText('留空使用系统默认值（45 分钟）。', { exact: false }).waitFor();
+      const inherited = await issueCard();
+      await saveSettings(page, customMinutes, '60');
+      const customized = await issueCard();
+      await page.reload();
+      assert.equal(await customMinutes.inputValue(), '60');
+      await saveSettings(page, customMinutes, '');
+      const reset = await issueCard();
+
+      for (const [cardKey, minutes] of [[original, 30], [inherited, 45], [customized, 60], [reset, 45]]) {
+        const card = await db.cardLink.findUniqueOrThrow({ where: { cardKey } });
+        assert.equal(Number(card.receiveUntil - card.createdAt), minutes * 60_000);
+      }
+    } finally {
+      await merchantContext.close();
+      await adminContext.close();
+    }
+  });
+
+  await t.test('buyers can only read previously bound verification codes after the deadline', async () => {
+    const merchant = await createUser(db, 'browser-reception-read-only');
+    const template = '截止后只读商品';
+    await api('/api/templates', { method: 'POST', headers: merchant.headers, body: { name: template } });
+    const merchantContext = await browser.newContext({ permissions: clipboardPermissions });
+    const buyerContext = await browser.newContext({ permissions: clipboardPermissions });
+    try {
+      const page = await newPage(merchantContext);
+      await signIn(page, base, merchant);
+      await page.getByRole('link', { name: /短信卡密链接管理/ }).click();
+      await selectTemplate(page, template);
+      const phones = ['13900000087', '13900000088', '13900000089'];
+      for (const [index, phone] of phones.entries()) {
+        if (index > 0) await page.getByRole('button', { name: '添加手机号', exact: true }).click();
+        await page.getByLabel(`手机号 ${index + 1}`, { exact: true }).fill(phone);
+      }
+      const urls = (await generateCards(page, phones.length)).map((link) => testCardUrl(link, base));
+      const keys = urls.map((url) => url.searchParams.get('cardKey'));
+      const buyer = await newPage(buyerContext);
+      const waiting = buyer.getByText('正在获取验证码，请稍候...', { exact: true });
+      const closed = buyer.getByRole('alert').filter({ hasText: '接收已截止' });
+      const codeDialog = buyer.getByRole('dialog');
+
+      async function sendSms(index, code) {
+        await api('/api/webhook', { method: 'POST', body: {
+          username: merchant.username, webhookKey: merchant.webhookKey, sourceType: 'SMS',
+          senderPhone: phones[index], smsContent: `验证码：${code}`,
+        } });
+      }
+
+      await buyer.goto(urls[0].href);
+      await waiting.waitFor();
+      await sendSms(0, '067891');
+      await codeDialog.getByText('067891', { exact: true }).waitFor();
+      const stored = await db.cardLink.findUniqueOrThrow({ where: { cardKey: keys[0] } });
+      await db.cardLink.update({ where: { cardKey: keys[0] }, data: { receiveUntil: Date.now() - 1 } });
+      await sendSms(0, '067892');
+      await buyer.reload();
+      await codeDialog.getByText('067891', { exact: true }).waitFor();
+      await codeDialog.getByRole('button', { name: '知道了' }).click();
+      await buyer.getByRole('button', { name: '复制验证码', exact: true }).click();
+      assert.equal(await buyer.evaluate(() => navigator.clipboard.readText()), '067891');
+      assert.equal((await db.cardLink.findUniqueOrThrow({ where: { cardKey: keys[0] } })).messageId, stored.messageId);
+
+      await buyer.goto(urls[1].href);
+      await waiting.waitFor();
+      await buyer.goto('about:blank');
+      await sendSms(1, '067893');
+      await db.cardLink.updateMany({ where: { cardKey: { in: keys.slice(1) } }, data: { receiveUntil: Date.now() - 1 } });
+      await buyer.goto(urls[1].href);
+      await closed.waitFor();
+      await sendSms(1, '067894');
+      await buyer.reload();
+      await closed.waitFor();
+      assert.equal(await waiting.count(), 0);
+      assert.equal((await db.cardLink.findUniqueOrThrow({ where: { cardKey: keys[1] } })).messageId, null);
+
+      await buyer.goto(urls[2].href);
+      await closed.waitFor();
+      assert.equal((await db.cardLink.findUniqueOrThrow({ where: { cardKey: keys[2] } })).firstUsedAt, null);
+    } finally {
+      await buyerContext.close();
+      await merchantContext.close();
     }
   });
 

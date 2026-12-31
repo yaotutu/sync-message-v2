@@ -16,7 +16,6 @@ export async function getAllTemplatesFromDb(username) {
       description: true,
       createdAt: true,
       updatedAt: true,
-      isPublic: true,
       username: true,
     },
   });
@@ -58,7 +57,7 @@ export async function getTemplateByIdFromDb(id, client = prisma) {
 
 export function getUsableTemplateById(id, username) {
   return prisma.template.findFirst({
-    where: { id, OR: [{ username }, { isPublic: true }] },
+    where: { id, username },
     select: { name: true },
   });
 }
@@ -94,8 +93,7 @@ export async function createTemplateInDb(templateData, rules = []) {
         id: templateId,
         name: templateData.name,
         description: templateData.description || '',
-        isPublic: templateData.isPublic || false,
-        username: templateData.username || null,
+        username: templateData.username,
         createdAt: now,
         updatedAt: now,
       },
@@ -151,10 +149,6 @@ export async function updateTemplateInDb(id, templateData, rules) {
       updates.description = templateData.description;
     }
 
-    if (templateData.isPublic !== undefined) {
-      updates.isPublic = templateData.isPublic;
-    }
-
     updates.updatedAt = now;
 
     const updated = await prisma.template.updateMany({
@@ -190,12 +184,16 @@ export async function updateTemplateInDb(id, templateData, rules) {
 }
 
 /**
- * 删除模板
+ * 删除模板及其关联卡密
  */
 export async function deleteTemplateFromDb(id, username) {
   if (!username) return false;
-  const result = await prisma.template.deleteMany({ where: { id, username } });
-  return result.count > 0;
+  return transaction(async (client) => {
+    const template = { id, username };
+    await client.cardLink.deleteMany({ where: { template } });
+    const result = await client.template.deleteMany({ where: template });
+    return result.count > 0;
+  });
 }
 
 /**

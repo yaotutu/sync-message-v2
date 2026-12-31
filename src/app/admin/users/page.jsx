@@ -62,7 +62,6 @@ export default function UsersPage() {
       const data = await userApi.post('/api/admin/users', {
         username: newUsername.trim(),
         password: newPassword.trim(),
-        canManageTemplates: false, // 新用户默认没有模板管理权限
       });
 
       if (data.success) {
@@ -113,28 +112,6 @@ export default function UsersPage() {
     } finally {
       setLoading(false);
       setUserToDelete(null);
-    }
-  };
-
-  const toggleTemplatePermission = async (username, currentValue) => {
-    setLoading(true);
-    setError('');
-
-    try {
-      const data = await userApi.patch(`/api/admin/users/${username}`, {
-        canManageTemplates: !currentValue,
-      });
-
-      if (data.success) {
-        loadUsers();
-      } else {
-        setError(data.message || '更新模板权限失败');
-      }
-    } catch (err) {
-      console.error('更新模板权限错误:', err);
-      setError('更新模板权限失败，请检查网络连接');
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -199,18 +176,6 @@ export default function UsersPage() {
     }, 2000);
   };
 
-  function permissionColumn(title, field, toggle) {
-    return {
-      title,
-      key: field,
-      render: (_, user) => (
-        <Switch checked={!!user[field]} checkedChildren="已启用" unCheckedChildren="已禁用"
-          aria-label={user[field] ? '已启用' : '已禁用'}
-          onChange={() => toggle(user.username, user[field])} disabled={loading} />
-      ),
-    };
-  }
-
   const columns = [
     { title: '用户名', dataIndex: 'username' },
     {
@@ -223,7 +188,6 @@ export default function UsersPage() {
         </Flex>
       ),
     },
-    permissionColumn('模板管理', 'canManageTemplates', toggleTemplatePermission),
     {
       title: '账号权益',
       key: 'isPaid',

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { validateUser } from '@/lib/services/users';
 import { deleteCardLink } from '@/lib/db/cardlinks';
+import { notifyCardChanges } from '@/lib/services/card-notifications';
 
 export async function DELETE(
     request: NextRequest,
@@ -40,6 +41,7 @@ export async function DELETE(
             );
         }
 
+        notifyCardChanges(username);
         return NextResponse.json({ success: true });
     } catch (error) {
         console.error('删除卡密链接失败:', error);

@@ -20,6 +20,52 @@ async function createCard(api, user, body) {
 test('API regression suite with a migrated SQLite database', { timeout: 180_000 }, async (t) => {
   const { api, db } = await startApp(t);
 
+  await t.test('reception defaults apply once at issuance and a closed card only reads its binding', async () => {
+    const admin = await createUser(db, 'reception-admin', { isAdmin: true });
+    const owner = await createUser(db, 'reception-owner');
+    const other = await createUser(db, 'reception-other');
+    const userSettings = '/api/user/card-reception';
+    const adminSettings = '/api/admin/card-reception';
+    const patch = (user, body, status = 200) => ({ method: 'PATCH', headers: user.headers, body, status });
+    const issue = (appName) => createCard(api, owner, { appName, phone: '13900000085' });
+    const windowMinutes = (card) => (Number(card.receiveUntil) - Number(card.createdAt)) / 60_000;
+
+    await api(userSettings, { status: 401 });
+    await api(adminSettings, patch(owner, { defaultMinutes: 20 }, 401));
+    const defaultCard = await issue('默认时长');
+    assert.equal(windowMinutes(defaultCard), 30);
+    await api(adminSettings, patch(admin, { defaultMinutes: 45 }));
+    await api(userSettings, patch(owner, { userMinutes: 0 }, 400));
+    await api(userSettings, patch(owner, { userMinutes: 60 }));
+    const boundCard = await issue('自定义时长');
+    assert.equal(windowMinutes(boundCard), 60);
+    assert.deepEqual((await api(userSettings, { headers: other.headers })).data, { defaultMinutes: 45, userMinutes: null });
+    await api(userSettings, patch(owner, { userMinutes: null }));
+    const unboundCard = await issue('截止测试');
+    assert.equal(windowMinutes(unboundCard), 45);
+    assert.equal((await db.cardLink.findUnique({ where: { id: defaultCard.id } })).receiveUntil, BigInt(defaultCard.receiveUntil));
+
+    const boundStart = await api(cardLookup(boundCard));
+    const unboundStart = await api(cardLookup(unboundCard));
+    const received = Math.max(Number(boundStart.firstUsedAt), Number(unboundStart.firstUsedAt)) + 1;
+    await api('/api/webhook', webhook(owner, {
+      smsContent: '验证码 621345', senderPhone: boundCard.phone, systemReceivedAt: received,
+    }));
+    const bound = await api(cardLookup(boundCard));
+    assert.equal(bound.message, '验证码 621345');
+
+    await db.cardLink.updateMany({ where: { username: owner.username }, data: { receiveUntil: received + 1 } });
+    await delay(Math.max(0, received + 1 - Date.now()));
+    const readOnly = await api(cardLookup(boundCard));
+    assert.equal(readOnly.receiveClosed, true);
+    assert.equal(readOnly.rawMessage.id, bound.rawMessage.id);
+    const closed = await api(cardLookup(unboundCard));
+    assert.equal(closed.receiveClosed, true);
+    assert.equal(closed.rawMessage, null);
+    assert.equal((await db.cardLink.findUnique({ where: { id: unboundCard.id } })).messageId, null);
+    assert.equal((await api(cardLookup(defaultCard))).firstUsedAt, null);
+  });
+
   await t.test('login, client configuration, profile and administrator controls', async () => {
     const admin = await createUser(db, 'test-admin', { isAdmin: true });
     const username = 'test-account';
@@ -123,36 +169,102 @@ test('API regression suite with a migrated SQLite database', { timeout: 180_000 
     assert.equal(await footer(card), null);
   });
 
-  await t.test('template visibility, permissions and rule editing', async () => {
-    const owner = await createUser(db, 'template-owner', { canManageTemplates: true });
-    const reader = await createUser(db, 'template-reader');
-    const body = { name: '私有模板', rules: [{ mode: 'simple_include', pattern: '测试', isActive: true }] };
-    await api('/api/templates', { method: 'POST', headers: reader.headers, body, status: 401 });
+  await t.test('a signed-in user can create, edit and delete their own template', async () => {
+    const owner = await createUser(db, 'template-owner');
+    const body = { name: '个人模板', rules: [{ mode: 'simple_include', pattern: '测试' }] };
+    await api('/api/templates', { status: 401 });
+    await api('/api/templates', { method: 'POST', body, status: 401 });
     const { data: template } = await api('/api/templates', { method: 'POST', headers: owner.headers, body });
-    const before = await api('/api/templates', { headers: reader.headers });
-    assert.ok(!before.data.some(({ id }) => id === template.id));
     await api('/api/templates', {
       method: 'PATCH', headers: owner.headers,
-      body: { id: template.id, name: '公开模板', isPublic: true,
-        rules: [{ mode: 'regex_include', pattern: '\\d{6}', isActive: true }] },
+      body: { id: template.id, name: '修改后的个人模板',
+        rules: [{ mode: 'regex_include', pattern: '[0-9]{6}', isActive: true }] },
     });
     const visible = (await api('/api/templates', { headers: owner.headers })).data
       .find(({ id }) => id === template.id);
-    assert.equal(visible.name, '公开模板');
-    assert.equal(visible.isPublic, true);
-    assert.deepEqual(visible.rules.map(({ mode, pattern }) => [mode, pattern]), [['regex_include', '\\d{6}']]);
-    await api('/api/templates', {
-      method: 'PATCH', headers: owner.headers, body: { id: template.id, isPublic: false },
-    });
-    const updated = (await api('/api/templates', { headers: owner.headers })).data.find(({ id }) => id === template.id);
-    assert.equal(updated.rules.length, 1);
+    assert.equal(visible.name, '修改后的个人模板');
+    assert.deepEqual(visible.rules.map(({ mode, pattern }) => [mode, pattern]), [['regex_include', '[0-9]{6}']]);
     await api(`/api/templates?id=${template.id}`, { method: 'DELETE', headers: owner.headers });
     assert.equal(await db.rule.count({ where: { templateId: template.id } }), 0);
   });
 
+  await t.test('deleting a template atomically invalidates all linked cards and leaves unrelated cards alone', async () => {
+    const owner = await createUser(db, 'template-delete-owner');
+    const other = await createUser(db, 'template-delete-other');
+    const { data: template } = await api('/api/templates', {
+      method: 'POST', headers: owner.headers,
+      body: { name: '删除测试', rules: [{ mode: 'simple_include', pattern: '验证码' }] },
+    });
+    const waiting = await createCard(api, owner, { appName: template.name, templateId: template.id, phone: '13900000092' });
+    const bound = await createCard(api, owner, { appName: template.name, templateId: template.id, phone: '13900000093' });
+    const unrelated = await createCard(api, owner, { appName: '独立卡密', phone: '13900000094' });
+    const { firstUsedAt } = await api(cardLookup(bound));
+    await api('/api/webhook', webhook(owner, {
+      senderPhone: bound.phone, smsContent: '验证码 729034', systemReceivedAt: Number(firstUsedAt) + 1,
+    }));
+    const { rawMessage } = await api(cardLookup(bound));
+    assert.ok(rawMessage);
+
+    const endpoint = `/api/templates?id=${template.id}`;
+    await api(endpoint, { method: 'DELETE', headers: other.headers, status: 404 });
+    assert.equal(await db.cardLink.count({ where: { templateId: template.id } }), 2);
+
+    await db.$executeRaw`CREATE TRIGGER test_reject_template_delete BEFORE DELETE ON "Template"
+      WHEN OLD.name = '删除测试' BEGIN SELECT RAISE(ABORT, 'fixture rejects template deletion'); END`;
+    try {
+      await api(endpoint, { method: 'DELETE', headers: owner.headers, status: 500 });
+      assert.equal(await db.cardLink.count({ where: { templateId: template.id } }), 2);
+      assert.equal((await api(cardLookup(bound))).rawMessage.id, rawMessage.id);
+    } finally {
+      await db.$executeRaw`DROP TRIGGER test_reject_template_delete`;
+    }
+
+    await api(endpoint, { method: 'DELETE', headers: owner.headers });
+    const missing = await api(cardLookup({ ...waiting, cardKey: 'nonexistent-card-key' }), { status: 404 });
+    assert.equal(missing.error, '卡密链接不存在或已失效，请联系发卡方重新获取');
+    for (const card of [waiting, bound]) {
+      assert.deepEqual(await api(cardLookup(card), { status: 404 }), missing);
+      assert.equal(await db.cardLink.findUnique({ where: { id: card.id } }), null);
+    }
+    assert.equal(await db.rule.count({ where: { templateId: template.id } }), 0);
+    assert.ok(await db.message.findUnique({ where: { id: rawMessage.id } }));
+    await api(cardLookup(unrelated));
+  });
+
+  await t.test('card creation validates requests and preserves SMS and email values', async () => {
+    const owner = await createUser(db, 'card-creation-validation');
+    const endpoint = '/api/user/cardlinks';
+    const base = { appName: '校验商品' };
+    const denied = await api(endpoint, { method: 'POST', body: base, status: 401 });
+    assert.equal(denied.message, '请提供用户名和密码');
+
+    const invalid = [
+      [{ appName: '' }, '应用名称不能为空'],
+      [{ phone: '   ' }, '请提供有效的手机号（11位数字，以1开头）'],
+      [{ tags: '活动' }, '标签必须是数组格式'],
+      [{ tags: [' '] }, '标签不能为空'],
+      [{ tags: ['字'.repeat(51)] }, '标签长度不能超过50个字符'],
+      [{ templateId: 'unknown-template' }, '指定的模板不存在'],
+    ];
+    for (const [fields, message] of invalid) {
+      const response = await api(endpoint, { method: 'POST', headers: owner.headers, body: { ...base, ...fields }, status: 400 });
+      assert.deepEqual(response, { success: false, message });
+    }
+    assert.equal(await db.cardLink.count({ where: { username: owner.username } }), 0);
+
+    const sms = await createCard(api, owner, { ...base, phone: ' 13900000090 ', expiryDays: '3', tags: [' 活动 '] });
+    assert.equal(sms.type, 'sms');
+    assert.equal(sms.phone, '13900000090');
+    assert.equal(sms.expiryDays, 3);
+    assert.deepEqual(sms.tags, [' 活动 ']);
+    assert.equal((await createCard(api, owner, base)).phone, null);
+    const email = await createCard(api, owner, { ...base, type: 'email', phone: ' relay@example.test ' });
+    assert.equal(email.phone, 'relay@example.test');
+  });
+
   await t.test('card creation respects template visibility and template edits belong to the owner', async (t) => {
-    const owner = await createUser(db, 'permission-template-owner', { canManageTemplates: true });
-    const other = await createUser(db, 'permission-template-other', { canManageTemplates: true });
+    const owner = await createUser(db, 'permission-template-owner');
+    const other = await createUser(db, 'permission-template-other');
     const { data: template } = await api('/api/templates', {
       method: 'POST', headers: owner.headers, body: { name: '账号专属' },
     });
@@ -171,19 +283,16 @@ test('API regression suite with a migrated SQLite database', { timeout: 180_000 
       assert.equal(stored.username, owner.username);
       assert.equal(stored.name, template.name);
     });
-    await t.test('another account can use a shared template without gaining edit rights', async () => {
-      await api('/api/templates', {
-        method: 'PATCH', headers: owner.headers, body: { id: template.id, isPublic: true },
-      });
-      assert.equal((await createCard(api, other, body)).templateId, template.id);
-      await api('/api/templates', {
-        method: 'PATCH', headers: other.headers, body: { id: template.id, name: '共享模板修改' }, status: 404,
-      });
+    await t.test('only the owner can list and use the template for issuance', async () => {
+      assert.deepEqual((await api('/api/templates', { headers: other.headers })).data, []);
+      const card = await createCard(api, owner, { ...body, appName: '请求中的名称' });
+      assert.equal(card.templateId, template.id);
+      assert.equal(card.appName, template.name);
     });
   });
 
-  await t.test('card lookup skips rejected candidates and keeps the earliest matching message', async () => {
-    const user = await createUser(db, 'candidate-owner', { canManageTemplates: true });
+  await t.test('card lookup crosses a batch of tied timestamps and keeps the first matching message', async () => {
+    const user = await createUser(db, 'candidate-owner');
     const { data: template } = await api('/api/templates', {
       method: 'POST', headers: user.headers,
       body: { name: '验证码候选', rules: [
@@ -196,16 +305,19 @@ test('API regression suite with a migrated SQLite database', { timeout: 180_000 
     const { firstUsedAt } = await api(cardLookup(card));
     const messages = ['广告验证码 123456', 'TEST 验证码 789012', ...Array(100).fill('产品提醒'),
       '验证码 000123', '验证码 456789'];
-    await db.message.createMany({ data: messages.map((smsContent, index) => ({
+    const receivedAt = Number(firstUsedAt) + 1;
+    await db.message.createMany({ data: messages.map((smsContent) => ({
       username: user.username, sourceType: 'SMS', senderPhone: card.phone, smsContent,
-      smsReceivedAt: Number(firstUsedAt) + 1, systemReceivedAt: Number(firstUsedAt) + 1 + index,
-      createdAt: Number(firstUsedAt) + 1,
+      smsReceivedAt: receivedAt, systemReceivedAt: receivedAt, createdAt: receivedAt,
     })) });
-    assert.equal((await api(cardLookup(card))).message, '验证码 000123');
+    const found = await api(cardLookup(card));
+    assert.equal(found.message, '验证码 000123');
+    const stored = await db.cardLink.findUnique({ where: { id: card.id } });
+    assert.equal(stored.messageId, found.rawMessage.id);
   });
 
   await t.test('time and length rule modes filter the oldest candidate', async (t) => {
-    const user = await createUser(db, 'rule-mode-owner', { canManageTemplates: true });
+    const user = await createUser(db, 'rule-mode-owner');
     const now = Date.now();
     const cases = [
       ['within_minutes', '1', '较旧短信', '新短信', 120_000],
@@ -255,7 +367,7 @@ test('API regression suite with a migrated SQLite database', { timeout: 180_000 
   });
 
   await t.test('SMS ingestion, activation cutoff, template matching and stable code binding', async () => {
-    const owner = await createUser(db, 'sms-owner', { canManageTemplates: true, showAds: false });
+    const owner = await createUser(db, 'sms-owner', { showAds: false });
     const other = await createUser(db, 'sms-other');
     const { data: template } = await api('/api/templates', {
       method: 'POST', headers: owner.headers,
@@ -341,10 +453,19 @@ test('API regression suite with a migrated SQLite database', { timeout: 180_000 
     assert.equal((await api(cardLookup(card))).message, '');
     const content = '邮件验证码 271828';
     const delivery = { senderPhone: email, smsContent: content, smsReceivedAt: String(Date.now()) };
-    await api('/api/webhook/mail', { method: 'POST', body: { ...delivery, smsReceivedAt: 'invalid' }, status: 400 });
+    for (const [changes, error] of [
+      [{ senderPhone: ' ' }, '缺少发件人邮箱'],
+      [{ smsContent: ' ' }, '缺少邮件内容'],
+      [{ smsReceivedAt: 'invalid' }, '邮件接收时间必须为毫秒时间戳'],
+    ]) {
+      const invalid = await api('/api/webhook/mail', { method: 'POST', body: { ...delivery, ...changes }, status: 400 });
+      assert.deepEqual(invalid, { success: false, error });
+    }
     const result = await api('/api/webhook/mail', { method: 'POST', body: delivery });
+    assert.equal(result.message, '邮件消息处理成功，共存储 2 条记录');
     assert.deepEqual(result.data.map(({ username }) => username).sort(), [owner.username, receiver.username]);
     assert.ok(result.data.every(({ sourceType, rawData }) => sourceType === 'EMAIL' && rawData === null));
+    assert.equal(new Set(result.data.map(({ systemReceivedAt }) => systemReceivedAt)).size, 1);
     assert.equal((await api(cardLookup(card))).message, content);
     await api('/api/webhook', webhook(owner, { senderPhone: '13900000007', smsContent: '短信验证码 555555' }));
     const filtered = await api('/api/user/messages?sourceType=email&search=271828&page=1&pageSize=1', { headers: owner.headers });
@@ -358,7 +479,29 @@ test('API regression suite with a migrated SQLite database', { timeout: 180_000 
     for (const user of [owner, receiver]) {
       await api('/api/user/emails', { method: 'DELETE', headers: user.headers, body: { email } });
     }
-    await api('/api/webhook/mail', { method: 'POST', body: delivery, status: 404 });
+    const unbound = await api('/api/webhook/mail', { method: 'POST', body: delivery, status: 404 });
+    assert.deepEqual(unbound, { success: false, error: '未找到匹配用户' });
+  });
+
+  await t.test('mail delivery rolls back all recipients if a later write fails', async () => {
+    const email = 'atomic-mail@example.test';
+    const recipients = await Promise.all(['mail-atomic-a', 'mail-atomic-b'].map((username) =>
+      createUser(db, username, { emails: JSON.stringify([email]) }),
+    ));
+    const delivery = { senderPhone: email, smsReceivedAt: Date.now(), smsContent: '邮件事务测试' };
+    await db.$executeRaw`CREATE TRIGGER test_mail_delivery_rollback BEFORE INSERT ON messages
+      WHEN NEW.sender_phone = 'atomic-mail@example.test'
+        AND EXISTS (SELECT 1 FROM messages WHERE sender_phone = NEW.sender_phone)
+      BEGIN SELECT RAISE(ABORT, 'fixture rejects the second mail write'); END`;
+    try {
+      const failed = await api('/api/webhook/mail', { method: 'POST', body: delivery, status: 500 });
+      assert.deepEqual(failed, { success: false, error: '服务器内部错误' });
+      assert.equal(await db.message.count({ where: { senderPhone: email } }), 0);
+    } finally {
+      await db.$executeRaw`DROP TRIGGER test_mail_delivery_rollback`;
+    }
+    const retried = await api('/api/webhook/mail', { method: 'POST', body: delivery });
+    assert.deepEqual(retried.data.map(({ username }) => username).sort(), recipients.map(({ username }) => username));
   });
 
   await t.test('card filters, default SMS validation and removal of unused cards', async () => {

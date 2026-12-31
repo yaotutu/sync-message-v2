@@ -35,9 +35,19 @@ GET /api/public/messages?cardKey=ABC123DEF456GHIJ&appName=%E5%BE%AE%E4%BF%A1&pho
 {
   "success": true,
   "message": "您的验证码是123456，5分钟内有效",
-  "firstUsedAt": 1703123456789
+  "firstUsedAt": "1703123456789",
+  "receiveUntil": "1703125256789",
+  "receiveClosed": false
 }
 ```
+
+`receiveUntil` 是发卡时确定的毫秒时间戳。从截止时刻起，`receiveClosed` 为 `true`，查询只读取已绑定消息。若截止前未绑定消息，`message` 为空字符串且 `rawMessage` 为 `null`。首次在截止后打开链接时，`firstUsedAt` 仍为 `null`。查看有效期由 `expiryDays` 和 `isExpired` 表示。
+
+### 买家页实时取码
+
+页面先调用现有查询接口。卡密仍在等待时，再用相同的 `cardKey`、`appName` 和 `phone` 连接 `GET /api/public/messages/stream`。事件内容是同格式的查询结果。收到验证码、截止或卡密失效时，页面处理最后一条事件并关闭连接。断线重连会重新读取数据库中的当前结果。
+
+实时通知基于 PM2 单实例进程。反向代理需允许流式响应并关闭此路径的响应缓冲，空闲超时应长于 20 秒的 SSE 心跳间隔。
 
 ### 错误响应
 
@@ -146,7 +156,7 @@ const cardLink = await prisma.cardLink.findUnique({
 
 #### 2.2 查询失败处理
 
-如果卡密链接不存在，Prisma会返回null，导致后续代码报错。系统会捕获异常并返回500错误。
+如果卡密链接不存在，接口返回 `404`。商家确认删除模板后，关联卡密与模板在同一个事务中删除，之后查询这些链接也返回 `404`。
 
 ### 3. 首次使用时间处理阶段
 
@@ -399,13 +409,14 @@ const response = {
 
 ### 2. 卡密链接不存在
 
-**状态码**: 500  
-**触发条件**: 数据库查询返回null
+**状态码**: 404
+
+**触发条件**: 查不到匹配的卡密链接，包括删除模板后失效的链接
 
 ```json
 {
     "success": false,
-    "error": "获取消息失败"
+    "error": "卡密链接不存在或已失效，请联系发卡方重新获取"
 }
 ```
 

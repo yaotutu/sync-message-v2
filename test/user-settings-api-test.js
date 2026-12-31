@@ -35,7 +35,6 @@ async function testUserLogin() {
         if (data.success) {
             console.log('✅ 登录成功');
             console.log('卡密链接标签:', data.data.cardLinkTags);
-            console.log('模板管理权限:', data.data.canManageTemplates);
         } else {
             console.log('❌ 登录失败:', data.message);
         }
@@ -204,7 +203,6 @@ async function testAdminCreateUser() {
             body: JSON.stringify({
                 username: 'testuser',
                 password: 'testpass',
-                canManageTemplates: false,
                 cardLinkTags: ['测试用户'],
                 showFooter: true,
                 showAds: false

@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Alert, Button, Card, Empty, Flex, Input, Popconfirm, Select, Skeleton, Switch, Tag, Typography } from 'antd';
+import { Alert, Button, Card, Empty, Flex, Input, Popconfirm, Select, Skeleton, Typography } from 'antd';
 import { userApi } from '@/lib/utils/api-client';
 
 const ruleModes = [
@@ -31,7 +31,6 @@ export default function TemplatesPage() {
   const [formData, setFormData] = useState({
     name: '',
     description: '',
-    isPublic: false
   });
   const [rules, setRules] = useState([]);
 
@@ -160,7 +159,6 @@ export default function TemplatesPage() {
     setFormData({
       name: template.name,
       description: template.description,
-      isPublic: template.isPublic
     });
     setRules(template.rules || []);
     setIsEditing(true);
@@ -173,11 +171,15 @@ export default function TemplatesPage() {
     setFormData({
       name: '',
       description: '',
-      isPublic: false
     });
     setRules([]);
     setIsEditing(false);
     setIsFormOpen(true);
+  };
+
+  const useExample = () => {
+    setFormData({ name: '验证码教学模板', description: '匹配包含「验证码」的消息。可修改匹配文字以适配你的服务。' });
+    setRules([{ mode: 'simple_include', pattern: '验证码', description: '' }]);
   };
 
   // 关闭表单
@@ -187,7 +189,6 @@ export default function TemplatesPage() {
     setFormData({
       name: '',
       description: '',
-      isPublic: false
     });
     setRules([]);
     setIsEditing(false);
@@ -205,7 +206,8 @@ export default function TemplatesPage() {
       </Flex>
       {error && <Alert type="error" showIcon title={error} />}
       {isFormOpen ? (
-        <Card title={isEditing ? '编辑模板' : '创建模板'}>
+        <Card title={isEditing ? '编辑模板' : '创建模板'}
+          extra={!isEditing && <Button onClick={useExample}>使用示例</Button>}>
           <div className="page-stack">
             <label className="field">
               模板名称
@@ -215,10 +217,6 @@ export default function TemplatesPage() {
               模板描述
               <Input.TextArea rows={3} value={formData.description} onChange={(event) => setFormData({ ...formData, description: event.target.value })} placeholder="输入模板描述" />
             </label>
-            <Flex align="center" gap="small">
-              <Switch aria-label="公开模板" checked={formData.isPublic} onChange={(isPublic) => setFormData({ ...formData, isPublic })} />
-              公开模板
-            </Flex>
             <Flex align="center" justify="space-between">
               <Typography.Text strong>匹配规则</Typography.Text>
               <Button onClick={addRuleInput}>添加规则</Button>
@@ -257,7 +255,6 @@ export default function TemplatesPage() {
           {templates.map((template) => (
             <Card key={template.id} size="small" title={<h2 style={{ margin: 0, fontSize: 'inherit' }}>{template.name}</h2>}>
               <div className="page-stack">
-                {template.isPublic && <div><Tag>公开模板</Tag></div>}
                 <Typography.Text type="secondary">{template.description || '无描述'}</Typography.Text>
                 {template.rules.length ? (
                   <ul>
@@ -271,7 +268,8 @@ export default function TemplatesPage() {
                 ) : <Typography.Text type="secondary">暂无规则</Typography.Text>}
                 <Flex gap="small" wrap>
                   <Button size="small" onClick={() => startEditing(template)}>编辑</Button>
-                  <Popconfirm title="删除模板" description="此操作不可恢复。" onConfirm={() => deleteTemplate(template.id)} okText="删除">
+                  <Popconfirm title="删除模板" description="删除后，所有使用此模板的卡密链接都会失效。"
+                    onConfirm={() => deleteTemplate(template.id)} okText="删除" cancelText="取消">
                     <Button size="small" danger>删除</Button>
                   </Popconfirm>
                 </Flex>

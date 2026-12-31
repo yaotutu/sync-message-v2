@@ -56,6 +56,7 @@ export default function CardLinkList({ type, list, templates, tags, generating, 
                     <div>卡密：{cardLink.cardKey}</div>
                     <div>{accountLabel}：{cardLink.phone || '未填写'}</div>
                     <div>创建时间：{new Date(Number(cardLink.createdAt)).toLocaleString()}</div>
+                    <div>接收截止：{new Date(Number(cardLink.receiveUntil)).toLocaleString()}</div>
                     {cardLink.expiryDays && <div>过期天数：{cardLink.expiryDays} 天</div>}
                     {statusFilter !== 'unused' && cardLink.firstUsedAt && (
                       <div>首次使用：{new Date(Number(cardLink.firstUsedAt)).toLocaleString()}</div>

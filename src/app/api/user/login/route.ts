@@ -45,7 +45,6 @@ export async function POST(request: NextRequest) {
             message: '登录成功',
             data: {
                 username: user.username,
-                canManageTemplates: user.canManageTemplates,
                 expiryDate: user.expiryDate,
                 isAdmin: user.isAdmin,
                 cardLinkTags: user.cardLinkTags,

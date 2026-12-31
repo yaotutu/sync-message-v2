@@ -9,6 +9,7 @@ export function getPublicCardLink(where) {
       username: true,
       phone: true,
       firstUsedAt: true,
+      receiveUntil: true,
       templateId: true,
       expiryDays: true,
       type: true,
@@ -18,14 +19,19 @@ export function getPublicCardLink(where) {
 }
 
 export function activatePublicCardLink(id) {
-  return prisma.cardLink.updateMany({
-    where: { id, firstUsedAt: null },
-    data: { firstUsedAt: Date.now() },
-  });
+  return prisma.$executeRaw`
+    UPDATE "cardLinks" SET "first_used_at" = ROUND(unixepoch('subsec') * 1000)
+    WHERE "id" = ${id} AND "first_used_at" IS NULL
+      AND "receive_until" > ROUND(unixepoch('subsec') * 1000)
+  `;
 }
 
 export function bindPublicCardMessage(id, messageId) {
-  return prisma.cardLink.updateMany({ where: { id, messageId: null }, data: { messageId } });
+  return prisma.$executeRaw`
+    UPDATE "cardLinks" SET "message_id" = ${messageId}
+    WHERE "id" = ${id} AND "message_id" IS NULL
+      AND "receive_until" > ROUND(unixepoch('subsec') * 1000)
+  `;
 }
 
 /**
@@ -74,9 +80,11 @@ export function generateCardLinkUrl(cardKey, appName, phone) {
  * @param {string} [data.templateId]
  * @param {number|string} [data.expiryDays]
  * @param {string[]} [data.tags]
+ * @param {string} [data.type]
+ * @param {number} receptionMinutes
  * @returns {Promise<Object>}
  */
-export async function createCardLink(username, data) {
+export async function createCardLink(username, data, receptionMinutes) {
   const id = randomUUID();
   const cardKey = generateCardLinkKey();
   const now = Date.now();
@@ -104,6 +112,7 @@ export async function createCardLink(username, data) {
       appName: data.appName,
       phone,
       createdAt: now,
+      receiveUntil: now + receptionMinutes * 60_000,
       url,
       templateId: data.templateId || null,
       firstUsedAt: null,
@@ -190,6 +199,7 @@ export async function getUserCardLinks(
         phone: true,
         createdAt: true,
         firstUsedAt: true,
+        receiveUntil: true,
         url: true,
         expiryDays: true,
         tags: true,
@@ -229,6 +239,7 @@ export async function getUserCardLinks(
           : link.firstUsedAt,
       url: link.url,
       expiryDays: link.expiryDays,
+      receiveUntil: link.receiveUntil,
       tags: JSON.parse(link.tags || '[]'),
       templateId: link.templateId,
       type: link.type,

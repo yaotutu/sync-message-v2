@@ -1,8 +1,8 @@
 import { Card, Descriptions } from 'antd';
 import { formatTimestamp, calculateExpiryTime, calculateRemainingDays } from '@/lib/utils/type-conversion.js';
 
-export default function HeaderCard({ appName, firstUsedAt, expiryDays, isExpired, rawMessage }) {
-  const items = [];
+export default function HeaderCard({ appName, firstUsedAt, expiryDays, isExpired, rawMessage, receiveUntil }) {
+  const items = [{ key: 'receiveUntil', label: '接收截止时间', children: formatTimestamp(receiveUntil) }];
   if (firstUsedAt) items.push({ key: 'used', label: '首次使用时间', children: formatTimestamp(firstUsedAt) });
   if (expiryDays) {
     items.push({ key: 'days', label: '有效期', children: `${expiryDays} 天` });
@@ -17,7 +17,7 @@ export default function HeaderCard({ appName, firstUsedAt, expiryDays, isExpired
 
   return (
     <Card title={<h1 className="page-heading wrap-text">{appName}</h1>}>
-      {items.length ? <Descriptions column={1} size="small" items={items} /> : '卡密取码'}
+      <Descriptions column={1} size="small" items={items} />
     </Card>
   );
 }
